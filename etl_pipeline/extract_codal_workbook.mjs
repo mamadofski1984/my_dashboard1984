@@ -1,16 +1,30 @@
-import XLSX from 'xlsx';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+const XLSX = createRequire(import.meta.url)('xlsx');
 
 // The downloader keys cached workbooks by the verified Codal tracing number.
 const [path, category, expectedDate, mode, scope] = process.argv.slice(2);
 const payload = readFileSync(path);
-const workbook = XLSX.read(payload);
+const html = /^\s*(?:<!doctype html\b|<html\b)/i.test(payload.toString('utf8', 0, 512))
+  ? payload.toString('utf8') : '';
+function readTables(source) {
+  if (!/<table\b/i.test(source)) return [];
+  const book = XLSX.read(source, { type: 'string' });
+  return book.SheetNames.map(sheet => ({
+    sheet, rows: XLSX.utils.sheet_to_json(book.Sheets[sheet], { header: 1, blankrows: false }),
+  }));
+}
+const workbook = html ? null : XLSX.read(payload);
 const normalize = value => String(value ?? '').normalize('NFKC')
   .replace(/[يكۀةى]/g, char => ({ ي: 'ی', ك: 'ک', ۀ: 'ه', ة: 'ه', ى: 'ی' })[char])
   .replace(/[۰-۹٠-٩]/g, char => String(char.charCodeAt(0) - (char >= '۰' ? 0x6f0 : 0x660)))
   .replace(/[\u200c\u200e\u200f\u00ad]/g, '').replace(/\s+/g, ' ').trim();
 const label = value => normalize(value).replace(/[^\p{L}\p{N}]/gu, '');
-const sheets = workbook.SheetNames.map(name => XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, blankrows: false }));
+const tables = html ? readTables(html) : workbook.SheetNames.map(sheet => ({
+  sheet, rows: XLSX.utils.sheet_to_json(workbook.Sheets[sheet], { header: 1, blankrows: false }),
+}));
+const sheets = tables.map(({ rows }) => rows);
 
 function amount(value) {
   const text = normalize(value).replace(/[,٬\s]/g, '').replace(/^\((.*)\)$/, '-$1');
@@ -50,6 +64,7 @@ function financial() {
     trade_receivables: ['دریافتنی های تجاری', 'حساب ها و اسناد دریافتنی تجاری'],
     eps: ['سود پایه هر سهم', 'سود (زیان) پایه هر سهم', 'سود پایه هر سهم پس از کسر مالیات', 'سود (زیان) پایه هر سهم پس از کسر مالیات'],
     operating_cash_flow: ['جریان خالص ورود (خروج) نقد حاصل از فعالیت‌های عملیاتی',
+      'جریان خالص ورود (خروج) وجه نقد ناشی از فعالیت‌های عملیاتی',
       'جریان خالص نقد حاصل از فعالیت‌های عملیاتی'],
   };
   const datedUnit = sheets.some(rows => rows.some(row => row.some(value => {
@@ -62,34 +77,31 @@ function financial() {
   if (!datedUnit && !declaredUnit) noFinancialGrid('Explicit million-IRR declaration not found');
   // SheetJS drops headings outside tables in Codal HTML workbooks.
   // Read each explicitly labelled statement section independently.
-  const html = payload.toString('utf8');
   const headings = [...html.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>/gi)];
-  const statementNames = new Set(['صورتسودوزیان', 'صورتوضعیتمالی', 'صورتجریانهاینقدی', 'صورتجریانوجوهنقد']);
+  const statementNames = new Set(['صورتسودوزیان', 'صورتسودوزیانجامع', 'صورتوضعیتمالی', 'ترازنامه', 'صورتجریانهاینقدی', 'صورتجریاننقدی', 'صورتجریانوجوهنقد', 'جریانوجوهنقد']);
   const sections = headings.flatMap((heading, index) => {
-    const name = label(heading[1].replace(/<[^>]+>/g, ''));
-    if (!statementNames.has(name) && !statementNames.has(name.replace(/غیرتلفیقی$/, ''))) return [];
-    const part = XLSX.read(html.slice(heading.index, headings[index + 1]?.index), { type: 'string' });
-    return part.SheetNames.map(sheet => ({
-      sheet: name + '/' + sheet,
-      rows: XLSX.utils.sheet_to_json(part.Sheets[sheet], { header: 1, blankrows: false }),
-    }));
+    const name = label(heading[1].replace(/<[^>]+>/g, '')).replace(/(?:غیرتلفیقی|شرکتاصلی|اصلی)$/, '');
+    if (!statementNames.has(name)) return [];
+    return readTables(html.slice(heading.index, headings[index + 1]?.index))
+      .map(grid => ({ ...grid, sheet: name + '/' + grid.sheet }));
   });
   const mixed = headings.some(heading => /تلفیقی/.test(normalize(heading[1])) &&
     !/غیر[\s‌-]*تلفیقی/.test(normalize(heading[1])));
   const requireSections = mixed || scope === 'standalone_sections';
-  const grids = requireSections ? sections : sheets.map((rows, index) => ({ rows, sheet: workbook.SheetNames[index] }));
+  const grids = requireSections ? sections : tables;
+  const labelHeader = cell => ['شرح', 'داراییها', 'بدهیهاوحقوقصاحبانسهام', 'بدهیهاوحقوقمالکانه'].includes(label(cell));
   const dates = new Set();
   const facts = {};
   const provenance = {};
   const conflicts = new Set();
   for (const { sheet, rows } of grids) {
-    const headerIndex = rows.findIndex(row => row.some(cell => label(cell) === 'شرح') &&
-      row.some(cell => /دوره منتهی|به تاریخ/.test(normalize(cell))));
+    const headerIndex = rows.findIndex(row => row.some(labelHeader) &&
+      row.some(cell => /دوره(?: مالی)? منتهی|به تاریخ|پایان عملکرد واقعی منتهی/.test(normalize(cell))));
     if (headerIndex < 0) continue;
     const header = rows[headerIndex];
     const columns = header.flatMap((cell, column) => {
       const heading = normalize(cell);
-      if (!/^(دوره منتهی|به تاریخ|واقعی دوره منتهی|پایان عملکرد واقعی منتهی به)/.test(heading) ||
+      if (!/^(دوره(?: مالی)? منتهی|به تاریخ|واقعی دوره منتهی|پایان عملکرد واقعی منتهی به)/.test(heading) ||
           /تجدید|مشابه|سال قبل|برآورد|پیش بینی/.test(heading)) return [];
       const below = normalize(rows[headerIndex + 1]?.[column]);
       const inlineDate = heading.match(/\d{4}\/\d{2}\/\d{2}/)?.[0];
@@ -98,14 +110,14 @@ function financial() {
         ? !/^\d{4}\/\d{2}\/\d{2}$/.test(date) || !date.startsWith(expectedDate + '/')
         : date !== expectedDate) return [];
       if (inlineDate && !/^(حسابرسی (?:شده|نشده)|جهت ارائه به حسابرس)$/.test(below)) return [];
-      const labelColumn = header.slice(0, column).findLastIndex(cell => label(cell) === 'شرح');
+      const labelColumn = header.slice(0, column).findLastIndex(labelHeader);
+      if (!rows.slice(headerIndex + 1).some(row => amount(row[column]) !== null)) return [];
       return labelColumn < 0 ? [] : [{ column, labelColumn, date }];
     });
     for (const { column, labelColumn, date } of columns) {
-      if (columns.filter(candidate => candidate.labelColumn === labelColumn).length !== 1) continue;
       const table = rows.slice(headerIndex + 1);
-      const balance = /صورتوضعیتمالی/.test(sheet) ||
-        table.some(row => label(row[labelColumn]) === 'جمعداراییها');
+      const balance = /صورتوضعیتمالی|ترازنامه/.test(sheet) ||
+        table.some(row => row.some(cell => label(cell) === 'جمعداراییها'));
       const income = /صورتسودوزیان/.test(sheet) ||
         table.some(row => fields.revenue.some(candidate => label(candidate) === label(row[labelColumn])));
       const adjacent = normalize(header[column + 1]);
@@ -123,6 +135,7 @@ function financial() {
           normalizedIrr: (BigInt(value) * (isEps ? 1n : 1000000n)).toString()});
       };
       for (const [key, labels] of Object.entries(fields)) {
+        if (sheet.startsWith('صورتسودوزیانجامع/') && key !== 'net_profit') continue;
         if (['capital','cash','prepayments','trade_receivables'].includes(key) && !balance) continue;
         if (key === 'eps' && !income) continue;
         const matching = table.filter(row => labels.some(candidate => {
@@ -152,6 +165,14 @@ function financial() {
     delete facts[key];
     delete provenance[key];
   }
+  const balanceKeys = ['total_assets', 'total_liabilities', 'total_equity'];
+  if (balanceKeys.every(key => facts[key] !== undefined)
+      && BigInt(facts.total_assets) !== BigInt(facts.total_liabilities) + BigInt(facts.total_equity)) {
+    for (const key of balanceKeys) {
+      delete facts[key];
+      delete provenance[key];
+    }
+  }
   if (facts.revenue === undefined && facts.net_profit === undefined && facts.total_assets === undefined) {
     noFinancialGrid('No verified financial statement rows');
   }
@@ -161,6 +182,7 @@ function financial() {
 
 function monthly() {
   const candidates = new Set();
+  const declaredUnit = /کلیهمبالغ(?:درجشده)?بهمیلیونریال(?:است|میباشد)/.test(label(html));
   for (const rows of sheets) {
     for (let index = 0; index < Math.min(rows.length, 8); index++) {
       const header = rows[index];
@@ -169,10 +191,14 @@ function monthly() {
       for (let column = 1; column < header.length; column++) {
         if (context[column]) periodHeader = normalize(context[column]);
         const heading = normalize(header[column]);
-        if (!/مبلغ فروش.*میلیون\s*ریال/.test(heading) ||
-            !periodHeader.includes(expectedDate) ||
-            !/1\s*ماهه|یک\s*ماهه/.test(periodHeader)) continue;
-        const totals = rows.filter(row => ['جمعکل', 'جمعکلفروش'].includes(label(row[0])));
+        const currentMonth = text => /(?:دوره\s*)?(?:1|یک)\s*ماهه\s+منتهی\s+به/.test(text)
+          && text.includes(expectedDate) && !/ابتدای|تجمعی|مشابه|برآورد/.test(text);
+        const sales = /مبلغ فروش.*میلیون\s*ریال/.test(heading) && currentMonth(periodHeader);
+        const service = declaredUnit && /^درآمد\s*شناس(?:ایی|اسی)\s*شده\s*طی/.test(heading)
+          && currentMonth(heading);
+        if (!sales && !service) continue;
+        const explicit = rows.filter(row => ['جمعکل', 'جمعکلفروش'].includes(label(row[0])));
+        const totals = explicit.length ? explicit : rows.filter(row => label(row[0]) === 'جمع');
         if (totals.length === 1) {
           const value = amount(totals[0][column]);
           if (value !== null) candidates.add(value);

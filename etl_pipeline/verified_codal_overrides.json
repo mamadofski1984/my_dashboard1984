@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "unit": "MILLION_IRR",
+  "provenance": "User-verified official Codal filings",
+  "annual": [
+    {
+      "issuerId": "ISS_DABID",
+      "tracingNo": "855465",
+      "periodEndJalali": "1400/09/30",
+      "periodMonths": 12,
+      "scope": "standalone",
+      "audited": true,
+      "facts": {
+        "REVENUE": 23558622,
+        "COST_OF_REVENUE": 9474168,
+        "GROSS_PROFIT": 14084454,
+        "OPERATING_PROFIT": 10449703,
+        "NET_PROFIT": 6861420,
+        "OPERATING_CASH_FLOW": 2406406,
+        "TOTAL_ASSETS": 37188984,
+        "TOTAL_LIABILITIES": 21214004,
+        "TOTAL_EQUITY": 15963980
+      },
+      "balanceDiscrepancyMillionIrr": 11000
+    },
+    {
+      "issuerId": "ISS_NAN",
+      "tracingNo": "1185467",
+      "periodEndJalali": "1400/12/29",
+      "periodMonths": 12,
+      "scope": "standalone",
+      "audited": true,
+      "facts": {
+        "REVENUE": 8076684,
+        "COST_OF_REVENUE": 6116066,
+        "GROSS_PROFIT": 1960618,
+        "OPERATING_PROFIT": 1181473,
+        "NET_PROFIT": 896156,
+        "OPERATING_CASH_FLOW": 189050,
+        "TOTAL_ASSETS": 5126861,
+        "TOTAL_LIABILITIES": 2414553,
+        "TOTAL_EQUITY": 2712308
+      }
+    },
+    {
+      "issuerId": "ISS_NAN",
+      "tracingNo": "1221173",
+      "periodEndJalali": "1402/12/29",
+      "periodMonths": 12,
+      "scope": "standalone",
+      "audited": true,
+      "facts": {
+        "OPERATING_CASH_FLOW": 2140387,
+        "TOTAL_ASSETS": 28517583,
+        "TOTAL_LIABILITIES": 8103853,
+        "TOTAL_EQUITY": 20413730
+      }
+    },
+    {
+      "issuerId": "ISS_KHODRO",
+      "tracingNo": "1212323",
+      "periodEndJalali": "1402/12/29",
+      "periodMonths": 12,
+      "scope": "standalone",
+      "audited": true,
+      "facts": {
+        "REVENUE": 2540145669,
+        "COST_OF_REVENUE": 2699281004,
+        "GROSS_PROFIT": -159135335,
+        "OPERATING_PROFIT": -305978550
+      }
+    },
+    {
+      "issuerId": "ISS_FMLI",
+      "tracingNo": "1053560",
+      "periodEndJalali": "1401/12/29",
+      "periodMonths": 12,
+      "scope": "standalone",
+      "audited": true,
+      "facts": {
+        "OPERATING_CASH_FLOW": 466574367
+      }
+    },
+    {
+      "issuerId": "ISS_KALA",
+      "tracingNo": "1202572",
+      "periodEndJalali": "1402/12/29",
+      "periodMonths": 12,
+      "scope": "standalone",
+      "audited": true,
+      "facts": {
+        "REVENUE": 10553274,
+        "COST_OF_REVENUE": 1690511,
+        "GROSS_PROFIT": 8862763,
+        "OPERATING_PROFIT": 7293928,
+        "NET_PROFIT": 10573550,
+        "OPERATING_CASH_FLOW": 11243982,
+        "TOTAL_ASSETS": 34547816,
+        "TOTAL_LIABILITIES": 9780482,
+        "TOTAL_EQUITY": 24767334
+      }
+    }
+  ],
+  "monthly": [
+    {
+      "issuerId": "ISS_KHODRO",
+      "tracingNo": "1181214",
+      "periodJalali": "1403/01",
+      "periodMonths": 1,
+      "revenue": 112673000
+    },
+    {
+      "issuerId": "ISS_KHODRO",
+      "tracingNo": "1377082",
+      "periodJalali": "1404/03",
+      "periodMonths": 1,
+      "revenue": 307645000
+    },
+    {
+      "issuerId": "ISS_FMLI",
+      "tracingNo": "1181784",
+      "periodJalali": "1403/01",
+      "periodMonths": 1,
+      "revenue": 50629000
+    },
+    {
+      "issuerId": "ISS_FMLI",
+      "tracingNo": "1196934",
+      "periodJalali": "1403/02",
+      "periodMonths": 1,
+      "revenue": 162632000
+    },
+    {
+      "issuerId": "ISS_NAN",
+      "tracingNo": "1195721",
+      "periodJalali": "1403/01",
+      "periodMonths": 1,
+      "revenue": 1905000
+    },
+    {
+      "issuerId": "ISS_BMLT",
+      "tracingNo": "1182820",
+      "periodJalali": "1403/01",
+      "periodMonths": 1,
+      "revenue": 101838000
+    },
+    {
+      "issuerId": "ISS_BMLT",
+      "tracingNo": "1350619",
+      "periodJalali": "1404/02",
+      "periodMonths": 1,
+      "revenue": 52681000
+    },
+    {
+      "issuerId": "ISS_KALA",
+      "tracingNo": "1182814",
+      "periodJalali": "1403/01",
+      "periodMonths": 1,
+      "revenue": 1126000
+    }
+  ]
+}

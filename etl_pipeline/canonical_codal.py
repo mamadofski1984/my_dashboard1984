@@ -125,7 +125,7 @@ def local_statement_workbooks(root, ticker):
         return [item for item in pool.map(parse, candidates) if item is not None]
 
 
-def canonicalize(ticker, archive, evidence, workbook_dir=None, local_codal_dir=None):
+def canonicalize(ticker, archive, evidence, workbook_dir=None, local_codal_dir=None, verified_overrides=None):
     if compact(archive.get("meta", {}).get("ticker")) != compact(ticker):
         raise ValueError(f"Archive identity mismatch: {ticker}")
     rows = evidence.get("letters", [])
@@ -227,6 +227,8 @@ def canonicalize(ticker, archive, evidence, workbook_dir=None, local_codal_dir=N
     portfolio_months = []
     unlinked_disclosure_traces = []
     local_workbooks = local_statement_workbooks(local_codal_dir, ticker)
+    supplied = verified_overrides or {}
+    used = set()
     for year in range(1400, 1406):
         row = finance.get(year)
         if row is None:
@@ -242,6 +244,14 @@ def canonicalize(ticker, archive, evidence, workbook_dir=None, local_codal_dir=N
                    and item["amended"] == amended(row["Title"])]
         if verified_facts or len(matches) == 1:
             local = {**(local or {}), **(matches[0]["facts"] if len(matches) == 1 else {}), **(verified_facts or {})}
+        trace = trace_number(row)
+        if ("annual", trace) in supplied:
+            entry = supplied["annual", trace]
+            if (duration != 12 or entry["periodEndJalali"] != f"{y}/{month:02}/{day:02}"
+                    or audited(row["Title"]) is not entry["audited"]):
+                raise ValueError(f"Verified annual override differs from selected notice: {trace}")
+            local = {**(local or {}), **{key.lower(): value for key, value in entry["facts"].items()}}
+            used.add(("annual", trace))
         if not has_financial_facts(local):
             extraction_needed.append({"category":"financial_statements", "period":list(fiscal_period), "letter":row})
             # The source of a backfilled statement remains the exact older
@@ -287,11 +297,22 @@ def canonicalize(ticker, archive, evidence, workbook_dir=None, local_codal_dir=N
         local = extracted("monthly_sales", row)
         if local is None or type(local.get("monthly_revenue")) not in (int,Decimal):
             local = workbook_facts("monthly_sales", row)
+        trace = trace_number(row)
+        if ("monthly", trace) in supplied:
+            entry = supplied["monthly", trace]
+            if entry["periodJalali"] != f"{year}/{month:02}":
+                raise ValueError(f"Verified monthly override differs from selected notice: {trace}")
+            local = {**(local or {}), "monthly_revenue": entry["revenue"]}
+            used.add(("monthly", trace))
         if local is None or type(local.get("monthly_revenue")) not in (int,Decimal):
             report["monthly_extraction_missing"] += 1
             extraction_needed.append({"category":"monthly_sales", "period":[year,month], "letter":row})
             continue
         canonical["monthly_sales"].append(tagged(local,row,f"{year}/{month:02}"))
+
+    if unused := supplied.keys() - used:
+        # A new official revision takes precedence over a previously verified filing.
+        report["superseded_or_unmatched_manual_overrides"] = len(unused)
 
     statement_by_year = {int(row["period"][:4]): row for row in canonical["financial_statements"]}
     for year, fiscal_period in finance_slots.items():

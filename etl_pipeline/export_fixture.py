@@ -338,7 +338,42 @@ def fixtures():
             dict(isFixture=True,series=[dict(id="CPI_FIXTURE",nameFa="شاخص آزمایشی",family="inflation",
                 unit="INDEX",frequency="monthly",methodologyId="FIXTURE",regimeId=None,partitions=[dict(year=2026,file=macro_file)])]))
 
+def load_verified_overrides():
+    path = ROOT / "verified_codal_overrides.json"
+    if not path.is_file():
+        return {}
+    data = read(path)
+    if data.get("version") != 1 or data.get("unit") != "MILLION_IRR":
+        raise ValueError("Unsupported verified Codal override version or unit")
+    result = {}
+    allowed = {"REVENUE", "COST_OF_REVENUE", "GROSS_PROFIT", "OPERATING_PROFIT",
+               "NET_PROFIT", "OPERATING_CASH_FLOW", "TOTAL_ASSETS", "TOTAL_LIABILITIES", "TOTAL_EQUITY"}
+    for category, months in (("annual", 12), ("monthly", 1)):
+        for row in data[category]:
+            issuer, trace = row["issuerId"], row["tracingNo"]
+            entries = result.setdefault(issuer, {})
+            if (issuer not in {f"ISS_{code}" for code in IDS.values()}
+                    or not re.fullmatch(r"[1-9][0-9]*", trace)
+                    or (category, trace) in entries or row["periodMonths"] != months):
+                raise ValueError(f"Invalid or duplicate verified override: {issuer} {trace}")
+            if category == "annual":
+                facts = row["facts"]
+                if (row["scope"] != "standalone" or type(row["audited"]) is not bool
+                        or not facts or facts.keys() - allowed
+                        or any(type(value) is not int for value in facts.values())):
+                    raise ValueError(f"Invalid standalone override: {trace}")
+                if {"TOTAL_ASSETS", "TOTAL_LIABILITIES", "TOTAL_EQUITY"} <= facts.keys():
+                    difference = facts["TOTAL_ASSETS"] - facts["TOTAL_LIABILITIES"] - facts["TOTAL_EQUITY"]
+                    if difference != row.get("balanceDiscrepancyMillionIrr", 0):
+                        raise ValueError(f"Undocumented balance discrepancy: {trace}")
+            elif type(row["revenue"]) is not int:
+                raise ValueError(f"Invalid monthly revenue override: {trace}")
+            entries[category, trace] = row
+    return result
+
+
 def export(audit_only=False):
+    overrides = load_verified_overrides()
     if not audit_only and not any(
         path.is_file() and read(path).get("letters") for path in (EVIDENCE / f"{ticker}.json" for ticker in IDS)
     ):
@@ -357,7 +392,8 @@ def export(audit_only=False):
         archive = read(archive_path) if archive_path.is_file() else {"meta": {"ticker": ticker}}
         evidence_path = EVIDENCE / f"{ticker}.json"
         evidence = read(evidence_path) if evidence_path.is_file() else {}
-        canonical, audit = canonicalize(ticker, archive, evidence, EVIDENCE / "workbooks", ARCHIVES.parent / "Codal_DB")
+        canonical, audit = canonicalize(ticker, archive, evidence, EVIDENCE / "workbooks",
+                                        ARCHIVES.parent / "Codal_DB", overrides.get(f"ISS_{code}"))
         extraction_needed.extend(audit.pop("extraction_needed"))
         diagnostics[code] = audit
         if audit_only:
