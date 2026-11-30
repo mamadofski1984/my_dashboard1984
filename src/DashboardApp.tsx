@@ -3,6 +3,7 @@ import { AnalystSummary, ChartGuide, LocalNote, Materiality, UsdHistoryDialog, g
 import { averageFx, monthEndFx, DEFAULT_USD_IRR, inMillionsUsd, jalaliKey, recentDisclosures, useSupplementalData } from './utils/supplementalMarketData';
 import { coreRatios, historicalPe, historicalValuation, statementFact } from './utils/dashboardRatios';
 import CompanyFinancialShowcase from './components/CompanyFinancialShowcase';
+import BoardGovernance from './components/BoardGovernance';
 import { PriorityDataGaps, applyCorrections, type Corrections } from './components/PriorityDataGaps';
 import { marketRepository } from './repositories/MarketDataRepository';
 import type { ManifestData, MasterIndexData, SymbolDetailData } from './types/marketContract';
@@ -91,12 +92,12 @@ const CustomTooltip = ({ active, payload, label, unit = '', darkMode = false }: 
   return null;
 };
 
-type DashboardPage = 'overview' | 'fundamental' | 'interpretive' | 'disclosures' | 'valuation' | 'forecast' | 'fixtures' | 'education' | 'guide';
+type DashboardPage = 'overview' | 'fundamental' | 'interpretive' | 'disclosures' | 'valuation' | 'forecast' | 'fixtures' | 'education' | 'guide' | 'governance';
 
 function pageFromUrl(): DashboardPage {
   const tab = new URLSearchParams(location.hash.split('?')[1]).get('tab');
   switch (tab) {
-    case 'fundamental': case 'interpretive': case 'disclosures': case 'valuation': case 'forecast': case 'education': case 'guide': return tab;
+    case 'fundamental': case 'interpretive': case 'disclosures': case 'valuation': case 'forecast': case 'education': case 'guide': case 'governance': return tab;
     default: return 'overview';
   }
 }
@@ -712,6 +713,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
           <nav className="p-4 space-y-1.5">
             {[
               { id: 'overview', label: 'معرفی شرکت و اطلاعات پایه', icon: LayoutDashboard },
+              { id: 'governance', label: 'اطلاعات اشخاص حقیقی مهم شرکت', icon: Briefcase },
               { id: 'fundamental', label: 'داده‌های بنیادی و مالی', icon: BarChartIcon },
               { id: 'interpretive', label: 'خلاصه گزارشات تفسیری', icon: BookOpen },
               { id: 'disclosures', label: 'اطلاعات افشا شده شرکت', icon: BellRing },
@@ -934,6 +936,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
         {showUsdHistory && <UsdHistoryDialog rates={rates} onClose={()=>setShowUsdHistory(false)} />}
         <div key={mainPage} className={mainPage === 'education' ? undefined : 'fd-section-enter'}>
         {/* TAB 1: OVERVIEW */}
+        {mainPage === 'governance' && <ErrorBoundary sectionName="اطلاعات اشخاص حقیقی مهم شرکت"><BoardGovernance issuerId={instrument.issuerId} /></ErrorBoundary>}
         {mainPage === 'fixtures' && <div className={`p-6 ${cardStyle}`}><Suspense fallback={<p role="status">در حال بارگذاری پیش‌نمایش…</p>}><MarketFixtures key={release.manifest.releaseId} manifest={release.manifest} /></Suspense></div>}
         {mainPage === 'education' && <EducationAcademy target={educationTarget} onSelect={goToRatio}
           manifest={release.manifest} instruments={instruments} rates={rates} prices={prices} eps={eps}/>}

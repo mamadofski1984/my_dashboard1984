@@ -50,7 +50,7 @@ function releaseAssets(): Plugin {
         const file = new URL(fileName, publicRoot)
         if (existsSync(file)) emit(fileName, readFileSync(file))
       }
-      for (const name of ['usd_history.json', 'tsetmc_history.json', 'analyst_insights.json']) {
+      for (const name of ['usd_history.json', 'tsetmc_history.json', 'analyst_insights.json', 'board_governance.json']) {
         const fileName = 'data/' + name
         const file = new URL(fileName, publicRoot)
         if (existsSync(file)) emit(fileName, readFileSync(file))
