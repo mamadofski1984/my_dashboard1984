@@ -1,3 +1,4 @@
+import { ChartSignature } from './ChartSignature';
 import { ChartGuide } from './DashboardAdditions';
 import { useState, useEffect, useMemo } from 'react';
 import {
@@ -378,7 +379,7 @@ export function ForecastTab({
 
             <div className="h-[360px] w-full" dir="ltr">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={monthlyRows} margin={{ top: 15, right: 20, left: 10, bottom: 5 }}>
+                <BarChart data={monthlyRows} margin={{ top: 15, right: 20, left: 10, bottom: 5 }}><ChartSignature/>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
                   <XAxis dataKey="month" tick={{ fill: axisTickColor, fontSize: 12 }} />
                   <YAxis tick={{ fill: axisTickColor, fontSize: 12 }} />

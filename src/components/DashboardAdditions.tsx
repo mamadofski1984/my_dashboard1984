@@ -1,3 +1,5 @@
+import { LensMark } from './OlynxBrand';
+import { ChartSignature } from './ChartSignature';
 import { useEffect, useRef, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { Insight, Rate } from '../utils/supplementalMarketData';
@@ -41,7 +43,7 @@ export function UsdHistoryDialog({rates,onClose}:{rates:Rate[];onClose:()=>void}
  return <dialog dir="rtl" ref={ref} onClose={onClose} className="w-[min(92vw,760px)] rounded-2xl border p-5 bg-white text-slate-900 backdrop:bg-black/50">
   <div className="flex justify-between gap-3"><h2 className="font-bold text-xl">تاریخچه دلار از ۱۳۹۹/۰۱/۰۱</h2><button autoFocus onClick={()=>ref.current?.close()} className="border rounded px-3">بستن</button></div>
   {rates.length ? <><div className="h-72 mt-4" dir="ltr"><ResponsiveContainer>
-   <LineChart data={rates}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="dateJalali" minTickGap={32}/><YAxis width={70}/><Tooltip formatter={(v)=>[Number(v).toLocaleString('fa-IR')+' ریال','نرخ دلار']}/><Line dataKey="rateIrr" stroke="#047857" dot={false} isAnimationActive={false}/></LineChart>
+   <LineChart data={rates}><ChartSignature/><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="dateJalali" minTickGap={32}/><YAxis width={70}/><Tooltip formatter={(v)=>[Number(v).toLocaleString('fa-IR')+' ریال','نرخ دلار']}/><Line dataKey="rateIrr" stroke="var(--brand-primary)" dot={false} isAnimationActive={false}/></LineChart>
   </ResponsiveContainer></div><ChartGuide items={ [['#047857','نرخ پایانی دلار آزاد به ریال']] }/>
   <p className="text-xs mt-2">منبع: شبکه اطلاع‌رسانی طلا و ارز · آخرین مشاهده {rates.at(-1)?.dateJalali}
     {rates[0]?.carriedFromJalali && ' · مقدار آغاز بازه از آخرین نرخ پیش از تعطیلات نوروز ('+rates[0].carriedFromJalali+') آمده است.'}</p></> : <p className="my-8">داده تاریخی نرخ دلار هنوز بارگذاری نشده است.</p>}
@@ -50,7 +52,7 @@ export function UsdHistoryDialog({rates,onClose}:{rates:Rate[];onClose:()=>void}
 
 export function AnalystSummary({insight}:{insight?:Insight}) {
  const fields=[['دیدگاه تحلیلی و مدیریتی',insight?.perspective],['طرح‌های توسعه و برنامه‌های آتی',insight?.expansion],['ریسک‌های کلیدی شرکت',insight?.risks],['بودجه و چشم‌انداز سودآوری',insight?.outlook]];
- return <div className="border rounded-xl p-4 my-4"><h3 className="font-bold mb-3">تحلیل هوش مصنوعی و مدیر صندوق</h3>
+ return <div className="lens-card border rounded-xl p-4 my-4"><h3 className="lens-insight font-bold mb-3"><LensMark/>تحلیل هوش مصنوعی و مدیر صندوق</h3>
  <dl className="grid sm:grid-cols-2 gap-4">{fields.map(([label,value])=><div key={label}><dt className="font-bold">{label}</dt><dd>{value || 'تحلیل ساختاریافته ثبت نشده است.'}</dd></div>)}</dl></div>;
 }
 

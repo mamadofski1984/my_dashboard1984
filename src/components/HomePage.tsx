@@ -1,3 +1,4 @@
+import { BrandSignature, ThemePicker } from './OlynxBrand';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, ChartNoAxesCombined } from 'lucide-react';
 import { marketRepository } from '../repositories/MarketDataRepository';
@@ -83,7 +84,7 @@ export default function HomePage({ creative = false, widget }: { creative?: bool
   }, []);
   return <div ref={root} dir="rtl" className={creative ? "fd-home fd-creative" : "fd-home"}>
     <header className="fd-top"><div className="fd-shell fd-nav">
-      <a href="#/" className="fd-brand"><span className="fd-mark"><ChartNoAxesCombined size={22} /></span><span>فان داشبورد<small lang="en">Fundashboard</small></span></a>
+      <a href="#/" className="fd-brand"><BrandSignature/><span>اُلینکس</span></a><ThemePicker/>
       <a className="fd-edition" href={creative ? "#/" : "#/creative"}>{creative ? "نسخهٔ اصلی" : "نسخهٔ خلاقانه"} ↗</a><nav aria-label="میانبر نمادها">{symbols.map(([id, label]) => <a key={id} href={symbolLink(id)}>{label}</a>)}</nav>
       <a className="fd-button" href={symbolLink()}>ورود به داشبورد <ArrowLeft size={16} /></a>
     </div></header>
@@ -136,6 +137,6 @@ export default function HomePage({ creative = false, widget }: { creative?: bool
         </section>
       </div>
     </main>
-    <footer className="fd-shell fd-footer"><strong>فان داشبورد</strong><a className="fd-text-link" href={symbolLink()}>ورود به داشبورد <ArrowLeft size={16} /></a></footer>
+    <footer className="fd-shell fd-footer"><BrandSignature/><a className="fd-text-link" href={symbolLink()}>ورود به داشبورد <ArrowLeft size={16} /></a></footer>
   </div>;
 }

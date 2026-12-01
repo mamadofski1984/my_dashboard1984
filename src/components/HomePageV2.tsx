@@ -1,3 +1,4 @@
+import { PlotSignature } from './ChartSignature';
 import { useEffect, useRef, useState } from 'react';
 import HomePage from './HomePage';
 import { marketRepository } from '../repositories/MarketDataRepository';
@@ -45,7 +46,7 @@ function MotionGraphic({index}:{index:number}) {
   const paths=['M8 66 Q55 64 95 45 T165 29','M8 66 Q55 64 95 45 T165 48','M8 66 Q55 64 95 45 T165 76'];
   return <div className="fd-kinetic">
     <span>{index===5?'مسیرهای سناریو':index===4?'از گزارش به نکتهٔ کلیدی':'کاوش در داده‌های مالی'}</span>
-    <svg viewBox="0 0 180 90" role="img" aria-label="نمایش شماتیک روند">
+    <svg viewBox="0 0 180 90" role="img" aria-label="نمایش شماتیک روند"><PlotSignature x={0} y={0} width={180} height={90}/>
       <path d="M8 84H172" stroke="#D6E4DD" fill="none"/>
       {(index===5?paths:[paths[0]]).map((path,i)=><path key={path} className="fd-draw" pathLength="1" d={path} fill="none"
         stroke={i===scenario?'#046C4E':'#10B981'} strokeWidth={i===scenario?3:2} opacity={index===5&&i!==scenario?.35:1}/>)}

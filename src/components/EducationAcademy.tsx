@@ -1,3 +1,4 @@
+import { ChartSignature } from './ChartSignature';
 import { useEffect, useId, useState } from 'react';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { educationArticles, type EducationArticle } from '../data/educationArticles';
@@ -124,7 +125,7 @@ function ArticleChart({ article, manifest, instruments, rates, prices, eps }: Ca
     {series.length ? <>
       <p>{illustrative ? 'مثال آموزشی با فروش و نرخ‌های فرضی · میلیون دلار' : 'صورت‌های مالی سالانهٔ شرکت اصلی · '+unit}</p>
       <div className="edu-chart" dir="ltr"><ResponsiveContainer>
-        <LineChart data={rows} margin={{right:15}}>
+        <LineChart data={rows} margin={{right:15}}><ChartSignature/>
           <CartesianGrid strokeDasharray="3 5" stroke="var(--edu-border)"/>
           <XAxis dataKey="year" tick={{fill:'var(--edu-muted)'}}/>
           <YAxis tick={{fill:'var(--edu-muted)'}} tickFormatter={number.format}/>

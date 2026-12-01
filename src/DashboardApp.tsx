@@ -1,3 +1,5 @@
+import { ChartSignature } from './components/ChartSignature';
+import { BrandSignature, ThemePicker } from './components/OlynxBrand';
 import EducationAcademy, { articleSlug } from './components/EducationAcademy';
 import { AnalystSummary, ChartGuide, LocalNote, Materiality, UsdHistoryDialog, guide, lessons } from './components/DashboardAdditions';
 import { averageFx, monthEndFx, DEFAULT_USD_IRR, inMillionsUsd, jalaliKey, recentDisclosures, useSupplementalData } from './utils/supplementalMarketData';
@@ -227,7 +229,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
-  const {theme,setTheme,darkMode} = useTerminalTheme();
+  const {theme,darkMode} = useTerminalTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
 
   const codalList = view.codalAnnouncements;
@@ -613,18 +615,18 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
     return Number(num).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   };
 
-  const bgPage = darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-800';
-  const bgSidebar = darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200';
-  const bgHeader = darkMode ? 'bg-slate-900/95 border-slate-800' : 'bg-white/95 border-slate-200';
-  const cardStyle = darkMode ? 'bg-slate-900 border-slate-800 shadow-lg shadow-black/20' : 'bg-white border-slate-200 shadow-sm';
-  const subCardStyle = darkMode ? 'bg-slate-950/70 border-slate-800' : 'bg-slate-50 border-slate-100';
-  const textMuted = darkMode ? 'text-slate-400' : 'text-slate-500';
-  const textHeading = darkMode ? 'text-slate-100' : 'text-slate-900';
+  const bgPage = 'lens-canvas';
+  const bgSidebar = 'lens-rail';
+  const bgHeader = 'lens-bar';
+  const cardStyle = 'lens-card';
+  const subCardStyle = 'lens-inset';
+  const textMuted = 'lens-muted';
+  const textHeading = 'lens-heading';
   const gridStroke = darkMode ? '#1e293b' : '#e2e8f0';
   const axisTickColor = darkMode ? '#94a3b8' : '#64748b';
   const tableHeaderBg = darkMode ? 'bg-slate-800/80 text-slate-300' : 'bg-slate-100 text-slate-600';
   const tableRowHover = darkMode ? 'hover:bg-slate-800/50' : 'hover:bg-slate-50';
-  const borderSubtle = darkMode ? 'border-slate-800' : 'border-slate-200';
+  const borderSubtle = 'lens-border';
 
   return (
     <div dir="rtl" data-theme={theme} className={`min-h-screen flex transition-colors duration-200 font-sans ${bgPage}`}>
@@ -764,7 +766,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
         </div>
 
         <div className={`p-4 border-t space-y-2 ${borderSubtle}`}>
-          <label className="flex justify-between items-center p-3">پوسته<select className="bg-transparent" value={theme} onChange={e => setTheme(e.target.value)}><option value="dark">تیره</option><option value="light">روشن</option><option value="emerald">زمردی</option></select></label>
+          <label className="flex justify-between items-center p-3">پوسته<ThemePicker/></label>
           <div className="grid grid-cols-2 gap-2">
             <button onClick={handleExportJSON} className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold cursor-pointer ${borderSubtle}`}>
               <Download className="w-4 h-4 text-emerald-500" /><span>بکاپ JSON</span>
@@ -779,6 +781,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
       {/* MAIN CONTENT */}
       <div className="flex-1 flex flex-col min-w-0">
         <header className={`border-b backdrop-blur sticky top-0 z-20 ${bgHeader}`}>
+          <BrandSignature/>
           <div className="max-w-7xl mx-auto px-4 md:px-6 h-20 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <button onClick={() => setMobileMenuOpen(true)} className={`lg:hidden p-2 rounded-xl border ${borderSubtle}`}><Menu className="w-5 h-5" /></button>
@@ -1104,27 +1107,27 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                   <div className="h-[320px] w-full" dir="ltr">
                     <ResponsiveContainer width="100%" height="100%">
                       {activeTab === 'annual_income' ? (
-                        <ComposedChart data={annualIncomeForCurrency(chart.timeline)}>
+                        <ComposedChart data={annualIncomeForCurrency(chart.timeline)}><ChartSignature/>
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="label" interval={0} height={54} tick={<FinancialPeriodTick fill={axisTickColor} />} />
                           <YAxis width={84} tickFormatter={formatChartNumber} tick={{ fill: axisTickColor }} label={{ value: valUnit, angle: -90, position: 'insideLeft', fill: axisTickColor }} />
                           <Tooltip content={<CustomTooltip unit={valUnit} darkMode={darkMode} />} />
                           <Bar dataKey="revenueDisplay" name="درآمد عملیاتی" fill="url(#series-f59e0b)" radius={[4, 4, 0, 0]} maxBarSize={45} />
-                          <Line type="monotone" dataKey="profitDisplay" name="سود خالص" stroke="#10b981" strokeWidth={3} />
+                          <Line type="monotone" dataKey="profitDisplay" name="سود خالص" stroke="var(--brand-primary)" strokeWidth={3} />
                         </ComposedChart>
                       ) : activeTab === 'monthly_income' ? (
-                        <BarChart data={monthlyIncomeForCurrency}>
+                        <BarChart data={monthlyIncomeForCurrency}><ChartSignature/>
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="month" tick={{ fill: axisTickColor }} />
                           <YAxis width={84} tickFormatter={formatChartNumber} tick={{ fill: axisTickColor }} label={{ value: valUnit, angle: -90, position: 'insideLeft', fill: axisTickColor }} />
                           <Tooltip content={<CustomTooltip unit={valUnit} darkMode={darkMode} />} />
-                          {currency==='IRR' && avg1404Monthly > 0 && <ReferenceLine y={avg1404Monthly*10} stroke="#10b981" strokeDasharray="5 5" />}
+                          {currency==='IRR' && avg1404Monthly > 0 && <ReferenceLine y={avg1404Monthly*10} stroke="var(--brand-primary)" strokeDasharray="5 5" />}
                           <Bar dataKey="year1403" name="۱۴۰۳" fill="url(#series-6366f1)" radius={[4, 4, 0, 0]} maxBarSize={28} />
                           <Bar dataKey="year1404" name="۱۴۰۴" fill="url(#series-10b981)" radius={[4, 4, 0, 0]} maxBarSize={28} />
                           <Bar dataKey="year1405" name="۱۴۰۵" fill="url(#series-f59e0b)" radius={[4, 4, 0, 0]} maxBarSize={28} />
                         </BarChart>
                       ) : activeTab === 'income_breakdown' ? (
-                        <BarChart data={chart.timeline}>
+                        <BarChart data={chart.timeline}><ChartSignature/>
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="label" interval={0} height={54} tick={<FinancialPeriodTick fill={axisTickColor} />} />
                           <YAxis width={84} tickFormatter={formatChartNumber} tick={{ fill: axisTickColor }} label={{ value: 'میلیارد تومان', angle: -90, position: 'insideLeft', fill: axisTickColor }} />
@@ -1135,7 +1138,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           <Bar dataKey="netProfit" name="سود خالص" fill="url(#series-10b981)" radius={[4, 4, 0, 0]} maxBarSize={26} />
                         </BarChart>
                       ) : activeTab === 'cash_flow' ? (
-                        <BarChart data={chart.timeline}>
+                        <BarChart data={chart.timeline}><ChartSignature/>
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="label" interval={0} height={54} tick={<FinancialPeriodTick fill={axisTickColor} />} />
                           <YAxis width={84} tickFormatter={formatChartNumber} tick={{ fill: axisTickColor }} label={{ value: 'میلیارد تومان', angle: -90, position: 'insideLeft', fill: axisTickColor }} />
@@ -1144,7 +1147,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           <Bar dataKey="cashFlow" name="جریان نقد عملیاتی (OCF)" fill="url(#series-06b6d4)" radius={[4, 4, 0, 0]} maxBarSize={45} />
                         </BarChart>
                       ) : activeTab === 'balance_sheet' ? (
-                        <BarChart data={chart.timeline}>
+                        <BarChart data={chart.timeline}><ChartSignature/>
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="label" interval={0} height={54} tick={<FinancialPeriodTick fill={axisTickColor} />} />
                           <YAxis width={84} tickFormatter={formatChartNumber} tick={{ fill: axisTickColor }} label={{ value: 'میلیارد تومان', angle: -90, position: 'insideLeft', fill: axisTickColor }} />
@@ -1153,15 +1156,15 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           <Bar dataKey="liabilities" name="کل بدهی‌ها" fill="url(#series-f43f5e)" radius={[4, 4, 0, 0]} maxBarSize={38} />
                         </BarChart>
                       ) : activeTab === 'pe_ratio' ? (
-                        <LineChart data={chart.timeline.map(row=>({...row,pe:historicalPe(row.statement,prices[instrument.instrumentId]??[],eps)}))}>
+                        <LineChart data={chart.timeline.map(row=>({...row,pe:historicalPe(row.statement,prices[instrument.instrumentId]??[],eps)}))}><ChartSignature/>
                           <CartesianGrid strokeDasharray="2 5" stroke={gridStroke}/>
                           <XAxis dataKey="label" tick={{fill:axisTickColor}}/>
                           <YAxis tick={{fill:axisTickColor}}/>
                           <Tooltip content={<CustomTooltip unit="مرتبه" darkMode={darkMode}/>}/>
-                          <Line dataKey="pe" name="P/E پایان دوره" stroke="#10b981" strokeWidth={3}/>
+                          <Line dataKey="pe" name="P/E پایان دوره" stroke="var(--brand-primary)" strokeWidth={3}/>
                         </LineChart>
                       ) : activeTab === 'pb_ratio' ? (
-                        <LineChart data={chart.data.pbData}>
+                        <LineChart data={chart.data.pbData}><ChartSignature/>
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="year" tick={{ fill: axisTickColor }} />
                           <YAxis tickFormatter={compactNumber} tick={{ fill: axisTickColor }} />
@@ -1169,36 +1172,36 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           <Line type="monotone" dataKey="value" name="نسبت P/B" stroke="#8b5cf6" strokeWidth={3} dot={{ r: 4 }} />
                         </LineChart>
                       ) : activeTab === 'op_margin' ? (
-                        <LineChart data={chart.data.opMarginData}>
+                        <LineChart data={chart.data.opMarginData}><ChartSignature/>
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="year" tick={{ fill: axisTickColor }} />
                           <YAxis tickFormatter={compactNumber} tick={{ fill: axisTickColor }} />
                           <Tooltip content={<CustomTooltip unit="٪" darkMode={darkMode} />} />
-                          <Line type="monotone" dataKey="value" name="حاشیه سود عملیاتی" stroke="#3b82f6" strokeWidth={3} dot={{ r: 4 }} />
+                          <Line type="monotone" dataKey="value" name="حاشیه سود عملیاتی" stroke="var(--text-secondary)" strokeWidth={3} dot={{ r: 4 }} />
                         </LineChart>
                       ) : activeTab === 'roe' ? (
-                        <LineChart data={chart.data.roeData}>
+                        <LineChart data={chart.data.roeData}><ChartSignature/>
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="year" tick={{ fill: axisTickColor }} />
                           <YAxis tickFormatter={compactNumber} tick={{ fill: axisTickColor }} />
                           <Tooltip content={<CustomTooltip unit="٪" darkMode={darkMode} />} />
-                          <Line type="monotone" dataKey="value" name="بازده حقوق مالکانه (ROE)" stroke="#f59e0b" strokeWidth={3} dot={{ r: 4 }} />
+                          <Line type="monotone" dataKey="value" name="بازده حقوق مالکانه (ROE)" stroke="var(--accent-warm)" strokeWidth={3} dot={{ r: 4 }} />
                         </LineChart>
                       ) : activeTab === 'efficiency' ? (
-                        <LineChart data={chart.data.efficiencyData}>
+                        <LineChart data={chart.data.efficiencyData}><ChartSignature/>
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="year" tick={{ fill: axisTickColor }} />
                           <YAxis tickFormatter={compactNumber} tick={{ fill: axisTickColor }} />
                           <Tooltip content={<CustomTooltip unit="٪" darkMode={darkMode} />} />
-                          <Line type="monotone" dataKey="value" name={efficiencyLabel} stroke="#ef4444" strokeWidth={3} dot={{ r: 4 }} />
+                          <Line type="monotone" dataKey="value" name={efficiencyLabel} stroke="var(--accent-risk)" strokeWidth={3} dot={{ r: 4 }} />
                         </LineChart>
                       ) : (
-                        <LineChart data={chart.data.netMarginData}>
+                        <LineChart data={chart.data.netMarginData}><ChartSignature/>
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="year" tick={{ fill: axisTickColor }} />
                           <YAxis tickFormatter={compactNumber} tick={{ fill: axisTickColor }} />
                           <Tooltip content={<CustomTooltip unit="٪" darkMode={darkMode} />} />
-                          <Line type="monotone" dataKey="value" name="حاشیه سود خالص" stroke="#10b981" strokeWidth={3} dot={{ r: 4 }} />
+                          <Line type="monotone" dataKey="value" name="حاشیه سود خالص" stroke="var(--brand-primary)" strokeWidth={3} dot={{ r: 4 }} />
                         </LineChart>
                       )}
                     </ResponsiveContainer>
@@ -1450,7 +1453,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                     <div key={key} className={`p-3 rounded-xl border ${subCardStyle}`}>
                       <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">{title}</h3><button type="button" className="underline text-sm" onClick={()=>goToRatio(key)}>آموزش این نسبت</button></div>
                       {rows.some(row=>row[key]!==null)?<div className="h-56" dir="ltr"><ResponsiveContainer>
-                        <LineChart data={rows}>
+                        <LineChart data={rows}><ChartSignature/>
                           <CartesianGrid strokeDasharray="2 5" stroke={gridStroke}/>
                           <XAxis dataKey="label" tick={<FinancialPeriodTick fill={axisTickColor}/>} height={52}/>
                           <YAxis tickFormatter={formatChartNumber} tick={{fill:axisTickColor}} width={55}/>
@@ -1569,6 +1572,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
             </Suspense>
           </ErrorBoundary>
         )}
+        <footer className="lens-footer"><BrandSignature/></footer>
         </div>
       </div>
     </div>

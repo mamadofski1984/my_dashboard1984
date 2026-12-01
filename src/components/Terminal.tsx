@@ -1,24 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 
 const compact = new Intl.NumberFormat('fa-IR', { notation: 'compact', maximumFractionDigits: 1 });
 export const compactNumber = (value: number) => compact.format(value);
 
-function validTheme(value: string | null) {
-  return value === 'emerald' || value === 'light' ? value : 'dark';
-}
-
-export function useTerminalTheme() {
-  const [theme, update] = useState(() => {
-    try { return validTheme(localStorage.getItem('terminal.theme')); }
-    catch { return 'dark'; }
-  });
-  useEffect(() => {
-    try { localStorage.setItem('terminal.theme', theme); } catch { /* Storage may be disabled. */ }
-  }, [theme]);
-  return { theme, setTheme: (value: string) => update(validTheme(value)), darkMode: theme !== 'light' };
-}
-
+export { useTerminalTheme } from './OlynxBrand';
+import { LensMark } from './OlynxBrand';
 export function CompanyHeader({ ticker, name, industry, imageUrl, latestPeriod }: {
   ticker: string; name: string; industry: string; imageUrl?: string; latestPeriod?: string;
 }) {
@@ -34,13 +21,13 @@ export function CompanyHeader({ ticker, name, industry, imageUrl, latestPeriod }
         <p>{name}</p>
       </div>
     )}
-    {latestPeriod && <span className="company-profile-report">آخرین گزارش: {latestPeriod}</span>}
+    {latestPeriod && <span className="company-profile-report"><LensMark/>آخرین گزارش: {latestPeriod}</span>}
   </header>;
 }
 
 export function ChartGradients() {
-  return <defs>{['f59e0b','6366f1','10b981','ef4444','3b82f6','06b6d4','f43f5e'].map(color =>
+  return <defs>{Object.entries({"6366f1":"--brand-secondary","10b981":"--brand-primary","f59e0b":"--accent-warm","ef4444":"--accent-risk","f43f5e":"--accent-risk","3b82f6":"--text-secondary","06b6d4":"--brand-secondary","047857":"--brand-primary"}).map(([color, token]) =>
     <linearGradient key={color} id={'series-' + color} x2="0" y2="1">
-      <stop stopColor={'#' + color}/><stop offset="1" stopColor={'#' + color} stopOpacity=".55"/>
+      <stop stopColor={'var(' + token + ')'}/><stop offset="1" stopColor={'var(' + token + ')'} stopOpacity=".55"/>
     </linearGradient>)}</defs>;
 }

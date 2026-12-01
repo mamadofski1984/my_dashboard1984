@@ -46,7 +46,7 @@ export default function BoardGovernance({ issuerId }: { issuerId: string }) {
       <div className="space-y-4">{board.people.map((person, index) => {
         const profile = data?.executiveProfiles[person.profileId];
         if (!profile) return null;
-        return <article key={person.profileId} className="rounded-xl border border-current/20 p-5">
+        return <article key={person.profileId} className="lens-card rounded-xl border p-5">
           <h3 className="font-bold">{(index + 1).toLocaleString('fa-IR')}. {person.role}</h3>
           <p className="mt-1 text-sm opacity-80">{profile.name}</p>
           <dl className="mt-4 grid gap-4 md:grid-cols-2">{profile.sections.map(({label, text}) =>

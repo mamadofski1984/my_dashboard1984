@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
@@ -55,6 +55,12 @@ function releaseAssets(): Plugin {
         const file = new URL(fileName, publicRoot)
         if (existsSync(file)) emit(fileName, readFileSync(file))
       }
+      for (const name of readdirSync(new URL('images/entrance/', publicRoot)).filter(name => !name.endsWith('.jpg'))) {
+        const path = 'images/entrance/' + name
+        emit(path, readFileSync(new URL(path, publicRoot)))
+      }
+      const hero = new URL('home/olynx-hero.png', publicRoot)
+      if (existsSync(hero)) emit('home/olynx-hero.png', readFileSync(hero))
       emit('favicon.svg', readFileSync(new URL('favicon.svg', publicRoot)))
     },
   }
@@ -75,3 +81,4 @@ export default defineConfig({
   },
   plugins: [react(), releaseAssets()],
 })
+
