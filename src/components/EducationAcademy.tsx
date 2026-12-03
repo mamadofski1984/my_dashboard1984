@@ -1,13 +1,13 @@
 import { ChartSignature } from './ChartSignature';
 import { useEffect, useId, useState } from 'react';
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { educationArticles, type EducationArticle } from '../data/educationArticles';
 import { marketRepository } from '../repositories/MarketDataRepository';
 import type { ManifestData, MasterInstrument, SymbolDetailData } from '../types/marketContract';
 import { extractActiveAnnualStatements, mapContractDetail, parseDecimalSafe } from '../utils/contractViewMapper';
 import { coreRatios, historicalValuation } from '../utils/dashboardRatios';
 import { averageFx, inMillionsUsd, jalaliKey, type Close, type Rate } from '../utils/supplementalMarketData';
-import { lessons } from './DashboardAdditions';
+import { FinancialTooltip, lessons } from './DashboardAdditions';
 import './EducationAcademy.css';
 
 const cases = {
@@ -129,12 +129,11 @@ function ArticleChart({ article, manifest, instruments, rates, prices, eps }: Ca
           <CartesianGrid strokeDasharray="3 5" stroke="var(--edu-border)"/>
           <XAxis dataKey="year" tick={{fill:'var(--edu-muted)'}}/>
           <YAxis tick={{fill:'var(--edu-muted)'}} tickFormatter={number.format}/>
-          <Tooltip formatter={(value)=>[number.format(Number(value))+' '+unit]} contentStyle={{background:'var(--edu-panel)',color:'var(--edu-ink)'}}/>
-          <Legend />
+          <Tooltip content={<FinancialTooltip unit={unit} format={number.format} />} />
           {series.map((item,index)=><Line key={item.id} name={item.name} dataKey={item.id} stroke={index===0?'#13a77d':'#cf922b'} strokeWidth={3} dot={{r:4}} isAnimationActive={false}/>)}
         </LineChart>
       </ResponsiveContainer></div>
-      <p className="edu-muted">راهنمای نمودار · {illustrative ? 'هر خط یک سناریوی فرضی است.' : 'هر خط یک نماد است. سال بدون داده به شکل فاصله نمایش داده می‌شود.'}</p>
+      <p className="edu-muted">{illustrative ? 'هر خط یک سناریوی فرضی است.' : 'هر خط یک نماد است. سال بدون داده به شکل فاصله نمایش داده می‌شود.'}</p>
     </> : <p role="status">{!data?'در حال بارگذاری دادهٔ مطالعهٔ موردی…':code==='USD'?'برای نمودار دلاری، نرخ تاریخچهٔ ابتدا و انتهای دوره لازم است.':'دادهٔ کافی برای ترسیم مطالعهٔ موردی در دسترس نیست.'}</p>}
     <p className="edu-muted">سری تاریخی میانگین صنعت و نرخ بهرهٔ بدون ریسک در دادهٔ فعلی موجود نیست.</p>
   </section>;

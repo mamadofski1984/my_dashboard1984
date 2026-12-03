@@ -1,4 +1,4 @@
-import { BrandSignature, ThemePicker } from './OlynxBrand';
+import { BrandSignature } from './OlynxBrand';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, ChartNoAxesCombined } from 'lucide-react';
 import { marketRepository } from '../repositories/MarketDataRepository';
@@ -84,7 +84,7 @@ export default function HomePage({ creative = false, widget }: { creative?: bool
   }, []);
   return <div ref={root} dir="rtl" className={creative ? "fd-home fd-creative" : "fd-home"}>
     <header className="fd-top"><div className="fd-shell fd-nav">
-      <a href="#/" className="fd-brand"><BrandSignature/><span>اُلینکس</span></a><ThemePicker/>
+      <a href="#/" className="fd-brand"><BrandSignature/><span>اُلینکس</span></a>
       <a className="fd-edition" href={creative ? "#/" : "#/creative"}>{creative ? "نسخهٔ اصلی" : "نسخهٔ خلاقانه"} ↗</a><nav aria-label="میانبر نمادها">{symbols.map(([id, label]) => <a key={id} href={symbolLink(id)}>{label}</a>)}</nav>
       <a className="fd-button" href={symbolLink()}>ورود به داشبورد <ArrowLeft size={16} /></a>
     </div></header>

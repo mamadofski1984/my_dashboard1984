@@ -75,8 +75,6 @@ body,.lens-canvas { background:var(--bg-canvas);color:var(--text-primary) }
 .lens-bar>.lens-signature{margin:.4rem 1rem 0}.lens-footer{padding:1.5rem;border-top:1px solid var(--border-rim)}
 .lens-picker{border:1px solid var(--border-rim);border-radius:.6rem;padding:.35rem .55rem;font-size:.85rem}
 .lens-picker option {background:var(--bg-elevated)}
-.welcome>.lens-picker{margin-bottom:1rem}.orbit-theme{position:absolute;top:1rem;right:1rem;z-index:4}
-@media(max-width:800px){.orbit-theme{position:relative;padding:.5rem;inset:auto}}
 #root :focus-visible{outline:2px solid var(--brand-primary);outline-offset:3px}
 html .fd-home {--canvas:var(--bg-canvas);--surface:var(--bg-elevated);--line:var(--border-rim);--ink:var(--text-primary);--muted:var(--text-secondary);--accent:var(--brand-primary);--growth:var(--brand-primary);--decline:var(--accent-risk);--warning:var(--accent-warm);background:var(--canvas);color-scheme:inherit}
 html .fd-home :is(.fd-top,.fd-glass){background:var(--bg-surface);border-color:var(--border-rim)}
@@ -102,3 +100,83 @@ html .welcome button{background:var(--brand-primary);color:var(--bg-canvas);bord
 .lens-canvas :is(.border-slate-800,.border-slate-200,.border-slate-100){border-color:var(--border-rim)}
 .lens-canvas table{border-collapse:collapse;line-height:1.65}.lens-canvas th{font-weight:650}
 .lens-canvas .recharts-legend-item-text{color:var(--text-secondary)!important}
+
+.lens-canvas[data-theme="obsidian-emerald"] {
+  color-scheme: dark;
+  --bg-canvas: #091016;
+  --bg-surface: rgba(18, 33, 41, 0.88);
+  --bg-elevated: #0E1920;
+  --bg-card-high: #172B34;
+  --brand-primary: #3CDDC7;
+  --brand-secondary: #005047;
+  --accent-warm: #F59E0B;
+  --accent-risk: #FF897D;
+  --text-primary: #DCE3EC;
+  --text-secondary: #94A8B3;
+  --border-rim: #1C313A;
+}
+
+.lens-canvas[data-theme="obsidian-emerald"] {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(ellipse 65% 45% at 75% 8%, rgba(60, 221, 199, 0.10), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 15% 85%, rgba(245, 158, 11, 0.06), transparent 65%);
+}
+
+.lens-canvas[data-theme="obsidian-emerald"] :is(.lens-card, .edu-card) {
+  background-color: #122129;
+  background-image: linear-gradient(
+    145deg,
+    rgba(23, 43, 52, 0.88) 0%,
+    rgba(14, 25, 32, 0.96) 60%,
+    rgba(18, 33, 41, 0.92) 100%
+  );
+  border-color: #1C313A;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
+  transition: border-color 150ms ease-out;
+}
+
+.lens-canvas[data-theme="obsidian-emerald"] :is(.lens-card, .edu-card):hover,
+.lens-canvas[data-theme="obsidian-emerald"] :is(.lens-card, .edu-card):focus-within {
+  background-image: linear-gradient(
+    145deg,
+    rgba(28, 54, 65, 0.92) 0%,
+    rgba(16, 30, 38, 0.98) 65%,
+    rgba(23, 43, 52, 0.95) 100%
+  );
+  border-color: rgba(60, 221, 199, 0.45);
+}
+
+.lens-canvas[data-theme="obsidian-emerald"] .lens-rail {
+  background-color: #0E1920;
+  background-image: linear-gradient(
+    180deg,
+    rgba(14, 25, 32, 0.98) 0%,
+    rgba(9, 16, 22, 0.99) 100%
+  );
+  border-color: #1C313A;
+}
+
+.lens-canvas[data-theme="obsidian-emerald"] .lens-bar {
+  background: linear-gradient(110deg, rgba(14, 25, 32, 0.94), rgba(9, 16, 22, 0.88));
+  backdrop-filter: blur(12px);
+  border-color: #1C313A;
+}
+
+.lens-canvas[data-theme="obsidian-emerald"] .lens-inset {
+  background-color: #0E1920;
+  border-color: #1C313A;
+}
+
+.lens-canvas[data-theme="obsidian-emerald"] .bg-amber-500 {
+  background-color: #3CDDC7;
+  color: #00201C;
+}
+
+.lens-canvas[data-theme="obsidian-emerald"] :is(.text-emerald-400, .text-emerald-500) {
+  color: #3CDDC7;
+}
+
+.lens-canvas[data-theme="obsidian-emerald"] :is(.text-amber-400, .text-amber-500) {
+  color: #F59E0B;
+}

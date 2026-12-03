@@ -1,5 +1,5 @@
 import { ChartSignature } from './ChartSignature';
-import { ChartGuide } from './DashboardAdditions';
+import { FinancialTooltip } from './DashboardAdditions';
 import { useState, useEffect, useMemo } from 'react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell
@@ -7,6 +7,12 @@ import {
 import {
   Calculator, TrendingUp, Percent, RotateCcw, Sparkles, Edit3
 } from 'lucide-react';
+
+function monthlyChartSeries(status: string | undefined) {
+  if (status === 'actual') return { name: 'فروش ثبت‌شده', color: '#10b981' };
+  if (status === 'forecast') return { name: 'فروش سناریوی انتخابی', color: '#f59e0b' };
+  return { name: 'داده موجود نیست', color: '#475569' };
+}
 
 const MONTHS_LIST = [
   'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور',
@@ -365,44 +371,35 @@ export function ForecastTab({
               <h3 className={`text-base font-bold ${textHeading}`}>
                 نمودار ترکیب فروش محقق‌شده و پیش‌بینی تا پایان سال
               </h3>
-              <div className="flex items-center gap-4 text-xs">
-                <span className="flex items-center gap-1.5">
-                  <span className="w-3 h-3 rounded-sm bg-emerald-500"></span>
-                  <span className={textMuted}>محقق‌شده</span>
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-3 h-3 rounded-sm bg-amber-500"></span>
-                  <span className={textMuted}>پیش‌بینی آینده</span>
-                </span>
-              </div>
             </div>
 
-            <div className="h-[360px] w-full" dir="ltr">
+            <div className="overflow-x-auto" dir="ltr">
+            <div className="h-[360px] min-w-[640px]">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={monthlyRows} margin={{ top: 15, right: 20, left: 10, bottom: 5 }}><ChartSignature/>
+                <BarChart data={monthlyRows} margin={{ top: 15, right: 20, left: 10, bottom: 10 }}><ChartSignature/>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
-                  <XAxis dataKey="month" tick={{ fill: axisTickColor, fontSize: 12 }} />
-                  <YAxis tick={{ fill: axisTickColor, fontSize: 12 }} />
-                  <Tooltip
-                    formatter={(val: any) => [`${formatNum(val, 1)} میلیارد تومان`, 'فروش ماه']}
-                    contentStyle={{
-                      backgroundColor: darkMode ? '#0f172a' : '#fff',
-                      borderColor: darkMode ? '#334155' : '#e2e8f0',
-                      borderRadius: '0.75rem'
-                    }}
-                  />
+                  <XAxis dataKey="month" interval={0} height={44} tickMargin={10} tick={{ fill: axisTickColor, fontSize: 12 }} />
+                  <YAxis width={72} tickMargin={8} tick={{ fill: axisTickColor, fontSize: 12 }} />
+                  <Tooltip content={({ active, payload, label }) => {
+                    const row = payload?.[0];
+                    const status = row?.payload?.status;
+                    const series = monthlyChartSeries(status);
+                    return <FinancialTooltip active={active} label={label} unit="میلیارد تومان"
+                      format={(value) => formatNum(value, 1)}
+                      payload={row ? [{ ...row, ...series }] : []} />;
+                  }} />
                   <Bar dataKey="projectedSales" radius={[5, 5, 0, 0]} maxBarSize={38}>
                     {monthlyRows.map((entry, index) => (
                       <Cell
                         key={`cell-${index}`}
-                        fill={entry.status === 'actual' ? '#10b981' : entry.status === 'forecast' ? '#f59e0b' : '#475569'}
+                        fill={monthlyChartSeries(entry.status).color}
                       />
                     ))}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <ChartGuide items={ [['#10b981','فروش ثبت‌شده'],['#f59e0b','فروش سناریوی انتخابی'],['#475569','داده موجود نیست']] }/>
+            </div>
           </div>
 
           <div className={`mt-4 p-3.5 rounded-xl border text-xs ${subCardStyle}`}>

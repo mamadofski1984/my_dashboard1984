@@ -46,6 +46,30 @@ body {
   aspect-ratio: auto 16 / 9;
   margin: 0;
 }
+.company-cover { position: relative; }
+.company-cover .company-profile-image { opacity: 0; transition: opacity .28s ease-out; }
+.company-cover[data-decoded="true"] .company-profile-image { opacity: 1; }
+.company-cover-placeholder {
+  position: absolute;
+  inset: 0;
+  background: #0e1920;
+  overflow: hidden;
+}
+.company-cover-placeholder::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, #3cddc718 50%, transparent 70%);
+  animation: company-cover-shimmer 1.5s ease-in-out infinite;
+}
+@keyframes company-cover-shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .company-cover-placeholder::after { animation: none; }
+  .company-cover .company-profile-image { transition: none; }
+}
 .company-profile-fallback {
   padding: clamp(16px, 3.5vw, 40px);
   padding-block-end: clamp(64px, 7vw, 88px);

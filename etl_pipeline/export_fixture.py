@@ -125,7 +125,7 @@ def asset(folder, name, payload):
     return {"path":path,"sha256":hash_value,"bytes":len(payload)}
 
 def symbol_image(ticker, instrument_id):
-    for extension in ("png", "webp"):
+    for extension in ("webp", "png"):
         path = ARCHIVES.parent / "images" / f"{ticker}.{extension}"
         if path.is_file():
             return asset("images", f"{instrument_id}.{extension}", path.read_bytes())

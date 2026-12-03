@@ -1,4 +1,3 @@
-import { ThemePicker } from './OlynxBrand';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import './OlynxIntro.css';
 
@@ -66,7 +65,7 @@ export function OlynxEntrance({ onDive }: { onDive: () => void }) {
         </g>
       </svg></div>}
 
-    <div className="welcome"><ThemePicker/><div className="wordmark"><img src={core} alt=""/>Olynx</div>
+    <div className="welcome"><div className="wordmark"><img src={core} alt=""/>Olynx</div>
       <div className="persian-wordmark" lang="fa">اُلینکس</div>
       <h1>{SITE_SLOGAN}</h1><button disabled={moving} onClick={enter}>ورود به داشبورد</button></div>
   </main>;
@@ -76,18 +75,24 @@ export function OlynxExplore() {
   const [active,setActive] = useState(-1);
   const [leaving,setLeaving] = useState(-1);
   const navigate = useNavigation();
+  const pointerFrame = useRef<number>(0);
+  useEffect(() => () => cancelAnimationFrame(pointerFrame.current), []);
   return <main className={'orbit '+(leaving>=0?'depart':'')} dir="rtl" aria-label="بخش‌های داشبورد">
-    <div className="orbit-theme"><ThemePicker/></div>
     <nav onPointerMove={e=>{
       if(e.pointerType!=='mouse') return;
-      const r=e.currentTarget.getBoundingClientRect();
-      e.currentTarget.style.setProperty('--px',((e.clientX-r.left)/r.width-.5)*9+'px');
-      e.currentTarget.style.setProperty('--py',((e.clientY-r.top)/r.height-.5)*9+'px');
+      const nav = e.currentTarget;
+      const { clientX, clientY } = e;
+      cancelAnimationFrame(pointerFrame.current);
+      pointerFrame.current = requestAnimationFrame(() => {
+        const r = nav.getBoundingClientRect();
+        nav.style.setProperty('--px', ((clientX-r.left)/r.width-.5)*9+'px');
+        nav.style.setProperty('--py', ((clientY-r.top)/r.height-.5)*9+'px');
+      });
     }}>
-      <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">{sections.map(([id,,,x,y],i)=><g key={id} className={active===i?'lit':''}><line x1="50" y1="50" x2={x} y2={y} pathLength="1"/><circle cx={(50+x)/2} cy={(50+y)/2} r=".24"/></g>)}</svg>
+      <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">{sections.map(([id,,,x,y],i)=><g key={id} className={active===i?'lit':''}><line className="orbit-ray-glow" x1="50" y1="50" x2={x} y2={y} pathLength="1"/><line x1="50" y1="50" x2={x} y2={y} pathLength="1"/></g>)}<g className="orbit-points">{sections.map(([id,,,x,y])=><circle key={id} cx={(50+x)/2} cy={(50+y)/2} r=".24"/>)}</g></svg>
       <img className="core" src={core} alt="Olynx"/>
       {sections.map(([id,title,tab,x,y],i)=><a key={id} href={'#/symbols/INS_AKHABER?tab='+tab}
-        aria-label={title} className={'sat '+(leaving===i?'chosen':'')} style={{'--sx':x+'%','--sy':y+'%','--i':i} as CSSProperties}
+        aria-label={title} className={'sat '+(leaving===i?'chosen':'')} style={{'--sx':x+'%','--sy':y+'%','--i':i,'--fan-x':(50-x)+'cqw','--fan-y':(50-y)+'cqh'} as CSSProperties}
         onMouseEnter={()=>setActive(i)} onMouseLeave={()=>setActive(-1)} onFocus={()=>setActive(i)} onBlur={()=>setActive(-1)}
         onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();if(leaving>=0)return;setLeaving(i);navigate('/symbols/INS_AKHABER?tab='+tab,480);}}>
         <span className="bob"><img src={assets+id+'.png'} alt=""/></span><span className={'pill '+(y<50?'above':'')}>{title}</span>

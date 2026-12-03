@@ -1,3 +1,4 @@
+import { chartSwatch } from './Terminal';
 import { LensMark } from './OlynxBrand';
 import { ChartSignature } from './ChartSignature';
 import { useEffect, useRef, useState } from 'react';
@@ -31,10 +32,33 @@ export const guide = [
  ['پیش‌بینی','فروش و سود هر سهم را در سناریوهای انتخابی بررسی کنید.'],
 ];
 
-export function ChartGuide({items}:{items:readonly (readonly [string,string])[]}) {
- return <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm mt-3 items-center"><strong>راهنمای نمودار</strong>
-  {items.map(([color,label])=><span key={label} className="inline-flex gap-2 items-center"><i aria-hidden className="w-3 h-3 rounded-sm" style={{background:color}}/>{label}</span>)}
- </div>;
+type ChartEntry = {
+  name?: string | number;
+  dataKey?: unknown;
+  color?: string;
+  value?: unknown;
+};
+
+export function FinancialTooltip({ active, payload, label, unit = '', format = (value) => value.toLocaleString('fa-IR') }: {
+  active?: boolean;
+  payload?: readonly ChartEntry[];
+  label?: string | number;
+  unit?: string;
+  format?: (value: number) => string;
+}) {
+  if (!active || !payload?.length) return null;
+  return <div dir="rtl" className="lens-inset rounded-lg border p-3 text-right shadow-lg">
+    {label != null && <p className="mb-2 font-bold">{label}</p>}
+    {payload.map((entry, index) => (
+      <div key={String(entry.dataKey ?? index)} className="my-1 flex items-center justify-between gap-4 text-sm">
+        <span className="flex items-center gap-2">
+          <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ background: chartSwatch(entry.color) }} />
+          {entry.name}
+        </span>
+        <span className="font-bold" dir="auto">{typeof entry.value === 'number' ? [format(entry.value), unit].filter(Boolean).join(' ') : '—'}</span>
+      </div>
+    ))}
+  </div>;
 }
 
 export function UsdHistoryDialog({rates,onClose}:{rates:Rate[];onClose:()=>void}) {
@@ -43,8 +67,8 @@ export function UsdHistoryDialog({rates,onClose}:{rates:Rate[];onClose:()=>void}
  return <dialog dir="rtl" ref={ref} onClose={onClose} className="w-[min(92vw,760px)] rounded-2xl border p-5 bg-white text-slate-900 backdrop:bg-black/50">
   <div className="flex justify-between gap-3"><h2 className="font-bold text-xl">تاریخچه دلار از ۱۳۹۹/۰۱/۰۱</h2><button autoFocus onClick={()=>ref.current?.close()} className="border rounded px-3">بستن</button></div>
   {rates.length ? <><div className="h-72 mt-4" dir="ltr"><ResponsiveContainer>
-   <LineChart data={rates}><ChartSignature/><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="dateJalali" minTickGap={32}/><YAxis width={70}/><Tooltip formatter={(v)=>[Number(v).toLocaleString('fa-IR')+' ریال','نرخ دلار']}/><Line dataKey="rateIrr" stroke="var(--brand-primary)" dot={false} isAnimationActive={false}/></LineChart>
-  </ResponsiveContainer></div><ChartGuide items={ [['#047857','نرخ پایانی دلار آزاد به ریال']] }/>
+   <LineChart data={rates}><ChartSignature/><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="dateJalali" minTickGap={32}/><YAxis width={70}/><Tooltip content={<FinancialTooltip unit="ریال" />}/><Line name="نرخ دلار" dataKey="rateIrr" stroke="var(--brand-primary)" dot={false} isAnimationActive={false}/></LineChart>
+  </ResponsiveContainer></div>
   <p className="text-xs mt-2">منبع: شبکه اطلاع‌رسانی طلا و ارز · آخرین مشاهده {rates.at(-1)?.dateJalali}
     {rates[0]?.carriedFromJalali && ' · مقدار آغاز بازه از آخرین نرخ پیش از تعطیلات نوروز ('+rates[0].carriedFromJalali+') آمده است.'}</p></> : <p className="my-8">داده تاریخی نرخ دلار هنوز بارگذاری نشده است.</p>}
  </dialog>;
