@@ -9,9 +9,9 @@ import {
 } from 'lucide-react';
 
 function monthlyChartSeries(status: string | undefined) {
-  if (status === 'actual') return { name: 'فروش ثبت‌شده', color: '#10b981' };
-  if (status === 'forecast') return { name: 'فروش سناریوی انتخابی', color: '#f59e0b' };
-  return { name: 'داده موجود نیست', color: '#475569' };
+  if (status === 'actual') return { name: 'فروش ثبت‌شده', color: '#10b981' as const };
+  if (status === 'forecast') return { name: 'فروش سناریوی انتخابی', color: '#f59e0b' as const };
+  return { name: 'داده موجود نیست', color: '#475569' as const };
 }
 
 const MONTHS_LIST = [
@@ -385,8 +385,8 @@ export function ForecastTab({
                     const status = row?.payload?.status;
                     const series = monthlyChartSeries(status);
                     return <FinancialTooltip active={active} label={label} unit="میلیارد تومان"
-                      format={(value) => formatNum(value, 1)}
-                      payload={row ? [{ ...row, ...series }] : []} />;
+                      format={(value) => formatNum(value, 1)} seriesColors={{ projectedSales: series.color }}
+                      payload={row ? [{ dataKey: "projectedSales", value: row.value, name: series.name }] : []} />;
                   }} />
                   <Bar dataKey="projectedSales" radius={[5, 5, 0, 0]} maxBarSize={38}>
                     {monthlyRows.map((entry, index) => (

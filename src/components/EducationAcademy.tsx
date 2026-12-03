@@ -120,6 +120,7 @@ function ArticleChart({ article, manifest, instruments, rates, prices, eps }: Ca
     year:number.format(year),...Object.fromEntries(series.map(item=>[item.id,item.values.get(year)??null])),
   }));
   const unit=code==='DSO'?'روز':code==='ROA'?'درصد':code==='USD'?'میلیون دلار':'مرتبه';
+  const seriesColors = Object.fromEntries(series.map((item, index) => [item.id, index === 0 ? "#13a77d" : "#cf922b"] as const));
   return <section className="edu-card">
     <h3>نمودار مطالعهٔ موردی</h3>
     {series.length ? <>
@@ -129,8 +130,8 @@ function ArticleChart({ article, manifest, instruments, rates, prices, eps }: Ca
           <CartesianGrid strokeDasharray="3 5" stroke="var(--edu-border)"/>
           <XAxis dataKey="year" tick={{fill:'var(--edu-muted)'}}/>
           <YAxis tick={{fill:'var(--edu-muted)'}} tickFormatter={number.format}/>
-          <Tooltip filterNull={false} content={<FinancialTooltip unit={unit} format={number.format} />} />
-          {series.map((item,index)=><Line key={item.id} name={item.name} dataKey={item.id} stroke={index===0?'#13a77d':'#cf922b'} strokeWidth={3} dot={{r:4}} isAnimationActive={false}/>)}
+          <Tooltip filterNull={false} content={<FinancialTooltip seriesColors={seriesColors} unit={unit} format={number.format} />} />
+          {series.map(item=><Line key={item.id} name={item.name} dataKey={item.id} stroke={seriesColors[item.id]} strokeWidth={3} dot={{r:4}} isAnimationActive={false}/>)}
         </LineChart>
       </ResponsiveContainer></div>
       <p className="edu-muted">{illustrative ? 'هر خط یک سناریوی فرضی است.' : 'هر خط یک نماد است. سال بدون داده به شکل فاصله نمایش داده می‌شود.'}</p>

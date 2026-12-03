@@ -1,9 +1,11 @@
+import { ChartSeriesDot } from './DashboardAdditions';
 import { useMemo, useState } from 'react';
 import type { SymbolDetailData } from '../types/marketContract';
 import { mapContractDetail } from '../utils/contractViewMapper';
 
 const metrics = [['value','درآمد عملیاتی'],['netProfit','سود خالص'],['cashFlow','جریان نقد عملیاتی']] as const;
 const format = new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2});
+const periodColor = (year: number) => year === 1405 ? "#F59E0B" : "#10B981";
 const fmt = (n:number|null) => n == null ? '—' : format.format(n);
 
 export default function CompanyFinancialShowcase({detail,ticker,cardStyle}:{
@@ -38,17 +40,17 @@ export default function CompanyFinancialShowcase({detail,ticker,cardStyle}:{
           {timeline.map((row,index)=>{const value=row[metric];return <button type="button" key={row.fiscalYear}
             onClick={()=>setSelected(index)} onFocus={()=>setSelected(index)} aria-pressed={selected===index}
             aria-label={row.label+'، '+fmt(value)+' میلیارد تومان'} className={`group relative rounded-lg ${selected===index?'bg-emerald-500/10':''}`}>
-            {value!==null&&<span className={`absolute rounded-t left-1/4 w-1/2 ${row.fiscalYear===1405?'bg-amber-500':'bg-emerald-500'}`}
-              style={{bottom:22+level(Math.min(0,value))*1.9,height:Math.max(1,Math.abs(value)/(hi-lo)*190)}}/>}
+            {value!==null&&<span className="absolute rounded-t left-1/4 w-1/2"
+              style={{backgroundColor:periodColor(row.fiscalYear),bottom:22+level(Math.min(0,value))*1.9,height:Math.max(1,Math.abs(value)/(hi-lo)*190)}}/>}
             <span aria-hidden="true" dir="rtl" className="lens-inset pointer-events-none absolute left-1/2 top-4 z-10 hidden -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-lg border px-2 py-1 text-xs shadow-lg group-hover:inline-flex group-focus-visible:inline-flex">
-              <span className={row.fiscalYear === 1405 ? "size-2.5 rounded-full bg-amber-500" : "size-2.5 rounded-full bg-emerald-500"} />
+              <ChartSeriesDot color={periodColor(row.fiscalYear)} />
               {row.year} · {fmt(value)}
             </span>
             <span className="absolute bottom-0 inset-x-0 text-xs">{row.year}{row.fiscalYear===1405?' *':''}{value===null?' —':''}</span>
           </button>;})}
         </div>
       </div>
-      <p role="status" className="text-sm border-t border-current/10 pt-3"><span aria-hidden="true" className={`me-2 inline-block size-2.5 rounded-full ${point.fiscalYear === 1405 ? 'bg-amber-500' : 'bg-emerald-500'}`} />{point.label} · <strong>{fmt(point[metric])}</strong> میلیارد تومان</p>
+      <p role="status" className="text-sm border-t border-current/10 pt-3"><span className="me-2"><ChartSeriesDot color={periodColor(point.fiscalYear)} /></span>{point.label} · <strong>{fmt(point[metric])}</strong> میلیارد تومان</p>
     </div>
     <details className={`border rounded-2xl p-5 ${cardStyle}`}><summary className="cursor-pointer">سوابق گزارش و ارقام هر دوره</summary>
       <div className="overflow-x-auto"><table className="w-full min-w-[550px] text-right text-sm mt-3"><thead><tr><th>دوره</th><th>درآمد عملیاتی</th><th>سود خالص</th><th>جریان نقد عملیاتی</th></tr></thead>

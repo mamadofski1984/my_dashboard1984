@@ -11,7 +11,7 @@ import { marketRepository } from './repositories/MarketDataRepository';
 import type { ManifestData, MasterIndexData, SymbolDetailData } from './types/marketContract';
 import { runIdempotentLegacyMigration, readUserStorage } from './utils/legacyStorageMigration';
 import { fiscalScope, type AnnualScope, extractActiveAnnualStatements, formatRatioBadge, instrumentProfile, mapContractDetail, normalizeMarketSearch, parseDecimalSafe } from './utils/contractViewMapper';
-import {CompanyHeader,useTerminalTheme,ChartGradients,compactNumber} from './components/Terminal';
+import {CompanyHeader,useTerminalTheme,ChartGradients,chartColors,compactNumber} from './components/Terminal';
 import { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
 import {
   LineChart, Line, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -430,6 +430,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
   const textMuted = 'lens-muted';
   const textHeading = 'lens-heading';
   const midnightMint = theme === 'obsidian-emerald';
+  const amberSeriesColor = midnightMint ? chartColors.lightAmber : chartColors.amber;
   const amberBarFill = midnightMint ? 'url(#amberBarGrad)' : 'url(#series-f59e0b)';
   const unitChartMargin = { top: 5, right: 10, bottom: 8, left: 30 };
   const gridStroke = midnightMint ? 'var(--border-rim)' : darkMode ? '#1e293b' : '#e2e8f0';
@@ -788,12 +789,12 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="label" interval={0} height={54} tick={<FinancialPeriodTick fill={axisTickColor} />} />
                           <YAxis width={92} tickMargin={8} tickFormatter={formatChartNumber} tick={{ fill: axisTickColor }} label={{ value: valUnit, angle: -90, position: 'left', offset: 8, fill: axisTickColor }} />
-                          <Tooltip filterNull={false} content={<FinancialTooltip unit={valUnit} format={formatChartNumber} />} />
+                          <Tooltip filterNull={false} content={<FinancialTooltip seriesColors={{ revenueDisplay: amberSeriesColor, profitDisplay: chartColors.mint }} unit={valUnit} format={formatChartNumber} />} />
                           <Bar dataKey="revenueDisplay" name="درآمد عملیاتی" fill={amberBarFill} radius={[4, 4, 0, 0]} maxBarSize={45} />
                           {midnightMint ? (
-                            <Area type="monotone" dataKey="profitDisplay" name="سود خالص" stroke="var(--brand-primary)" strokeWidth={3} fill="url(#mintAreaGrad)" fillOpacity={1} baseValue="dataMin" />
+                            <Area type="monotone" dataKey="profitDisplay" name="سود خالص" stroke={chartColors.mint} strokeWidth={3} fill="url(#mintAreaGrad)" fillOpacity={1} baseValue="dataMin" />
                           ) : (
-                            <Line type="monotone" dataKey="profitDisplay" name="سود خالص" stroke="var(--brand-primary)" strokeWidth={3} />
+                            <Line type="monotone" dataKey="profitDisplay" name="سود خالص" stroke={chartColors.mint} strokeWidth={3} />
                           )}
                         </ComposedChart>
                       ) : activeTab === 'monthly_income' ? (
@@ -801,7 +802,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="month" interval={0} height={44} tickMargin={10} tick={{ fill: axisTickColor, fontSize: 12 }} />
                           <YAxis width={92} tickMargin={8} tickFormatter={formatChartNumber} tick={{ fill: axisTickColor }} label={{ value: valUnit, angle: -90, position: 'left', offset: 8, fill: axisTickColor }} />
-                          <Tooltip filterNull={false} content={<FinancialTooltip unit={valUnit} format={formatChartNumber} />} />
+                          <Tooltip filterNull={false} content={<FinancialTooltip seriesColors={{ year1403: chartColors.indigo, year1404: chartColors.mint, year1405: amberSeriesColor }} unit={valUnit} format={formatChartNumber} />} />
                           {currency==='IRR' && avg1404Monthly > 0 && <ReferenceLine y={avg1404Monthly * 10} stroke="var(--brand-primary)" strokeDasharray="5 5" ifOverflow="extendDomain"
                               label={{ value: "میانگین ۱۴۰۴", position: "right", offset: 8, fill: "var(--brand-primary)", fontSize: 11 }} />}
                           <Bar dataKey="year1403" name="۱۴۰۳" fill="url(#series-6366f1)" radius={[4, 4, 0, 0]} maxBarSize={28} />
@@ -813,7 +814,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="label" interval={0} height={54} tick={<FinancialPeriodTick fill={axisTickColor} />} />
                           <YAxis width={92} tickMargin={8} tickFormatter={formatChartNumber} tick={{ fill: axisTickColor }} label={{ value: 'میلیارد تومان', angle: -90, position: 'left', offset: 8, fill: axisTickColor }} />
-                          <Tooltip filterNull={false} content={<FinancialTooltip unit="میلیارد تومان" format={formatChartNumber} />} />
+                          <Tooltip filterNull={false} content={<FinancialTooltip seriesColors={{ value: amberSeriesColor, cost: chartColors.risk, opProfit: chartColors.blue, netProfit: chartColors.mint }} unit="میلیارد تومان" format={formatChartNumber} />} />
                           <Bar dataKey="value" name="درآمد عملیاتی" fill={amberBarFill} radius={[4, 4, 0, 0]} maxBarSize={26} />
                           <Bar dataKey="cost" name="بهای تمام‌شده / هزینه" fill="url(#series-ef4444)" radius={[4, 4, 0, 0]} maxBarSize={26} />
                           <Bar dataKey="opProfit" name="سود عملیاتی" fill="url(#series-3b82f6)" radius={[4, 4, 0, 0]} maxBarSize={26} />
@@ -824,7 +825,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="label" interval={0} height={54} tick={<FinancialPeriodTick fill={axisTickColor} />} />
                           <YAxis width={92} tickMargin={8} tickFormatter={formatChartNumber} tick={{ fill: axisTickColor }} label={{ value: 'میلیارد تومان', angle: -90, position: 'left', offset: 8, fill: axisTickColor }} />
-                          <Tooltip filterNull={false} content={<FinancialTooltip unit="میلیارد تومان" format={formatChartNumber} />} />
+                          <Tooltip filterNull={false} content={<FinancialTooltip seriesColors={{ cashFlow: chartColors.cyan }} unit="میلیارد تومان" format={formatChartNumber} />} />
                           <ReferenceLine y={0} stroke={axisTickColor} />
                           <Bar dataKey="cashFlow" name="جریان نقد عملیاتی (OCF)" fill="url(#series-06b6d4)" radius={[4, 4, 0, 0]} maxBarSize={45} />
                         </BarChart>
@@ -833,7 +834,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="label" interval={0} height={54} tick={<FinancialPeriodTick fill={axisTickColor} />} />
                           <YAxis width={92} tickMargin={8} tickFormatter={formatChartNumber} tick={{ fill: axisTickColor }} label={{ value: 'میلیارد تومان', angle: -90, position: 'left', offset: 8, fill: axisTickColor }} />
-                          <Tooltip filterNull={false} content={<FinancialTooltip unit="میلیارد تومان" format={formatChartNumber} />} />
+                          <Tooltip filterNull={false} content={<FinancialTooltip seriesColors={{ equity: chartColors.mint, liabilities: chartColors.risk }} unit="میلیارد تومان" format={formatChartNumber} />} />
                           <Bar dataKey="equity" name="حقوق مالکانه" fill="url(#series-10b981)" radius={[4, 4, 0, 0]} maxBarSize={38} />
                           <Bar dataKey="liabilities" name="کل بدهی‌ها" fill="url(#series-f43f5e)" radius={[4, 4, 0, 0]} maxBarSize={38} />
                         </BarChart>
@@ -842,48 +843,48 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           <CartesianGrid strokeDasharray="2 5" stroke={gridStroke}/>
                           <XAxis dataKey="label" tick={{fill:axisTickColor}}/>
                           <YAxis tick={{fill:axisTickColor}}/>
-                          <Tooltip filterNull={false} content={<FinancialTooltip unit="مرتبه" format={formatChartNumber}/>}/>
-                          <Line dataKey="pe" name="P/E پایان دوره" stroke="var(--brand-primary)" strokeWidth={3}/>
+                          <Tooltip filterNull={false} content={<FinancialTooltip seriesColors={{ pe: chartColors.mint }} unit="مرتبه" format={formatChartNumber}/>}/>
+                          <Line dataKey="pe" name="P/E پایان دوره" stroke={chartColors.mint} strokeWidth={3}/>
                         </LineChart>
                       ) : activeTab === 'pb_ratio' ? (
                         <LineChart data={chart.data.pbData}><ChartSignature/>
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="year" tick={{ fill: axisTickColor }} />
                           <YAxis tickFormatter={compactNumber} tick={{ fill: axisTickColor }} />
-                          <Tooltip filterNull={false} content={<FinancialTooltip unit=" مرتبه" format={formatChartNumber} />} />
-                          <Line type="monotone" dataKey="value" name="نسبت P/B" stroke="#8b5cf6" strokeWidth={3} dot={{ r: 4 }} />
+                          <Tooltip filterNull={false} content={<FinancialTooltip seriesColors={{ value: chartColors.violet }} unit=" مرتبه" format={formatChartNumber} />} />
+                          <Line type="monotone" dataKey="value" name="نسبت P/B" stroke={chartColors.violet} strokeWidth={3} dot={{ r: 4 }} />
                         </LineChart>
                       ) : activeTab === 'op_margin' ? (
                         <LineChart data={chart.data.opMarginData}><ChartSignature/>
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="year" tick={{ fill: axisTickColor }} />
                           <YAxis tickFormatter={compactNumber} tick={{ fill: axisTickColor }} />
-                          <Tooltip filterNull={false} content={<FinancialTooltip unit="٪" format={formatChartNumber} />} />
-                          <Line type="monotone" dataKey="value" name="حاشیه سود عملیاتی" stroke="var(--text-secondary)" strokeWidth={3} dot={{ r: 4 }} />
+                          <Tooltip filterNull={false} content={<FinancialTooltip seriesColors={{ value: chartColors.muted }} unit="٪" format={formatChartNumber} />} />
+                          <Line type="monotone" dataKey="value" name="حاشیه سود عملیاتی" stroke={chartColors.muted} strokeWidth={3} dot={{ r: 4 }} />
                         </LineChart>
                       ) : activeTab === 'roe' ? (
                         <LineChart data={chart.data.roeData}><ChartSignature/>
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="year" tick={{ fill: axisTickColor }} />
                           <YAxis tickFormatter={compactNumber} tick={{ fill: axisTickColor }} />
-                          <Tooltip filterNull={false} content={<FinancialTooltip unit="٪" format={formatChartNumber} />} />
-                          <Line type="monotone" dataKey="value" name="بازده حقوق مالکانه (ROE)" stroke="var(--accent-warm)" strokeWidth={3} dot={{ r: 4 }} />
+                          <Tooltip filterNull={false} content={<FinancialTooltip seriesColors={{ value: chartColors.amber }} unit="٪" format={formatChartNumber} />} />
+                          <Line type="monotone" dataKey="value" name="بازده حقوق مالکانه (ROE)" stroke={chartColors.amber} strokeWidth={3} dot={{ r: 4 }} />
                         </LineChart>
                       ) : activeTab === 'efficiency' ? (
                         <LineChart data={chart.data.efficiencyData}><ChartSignature/>
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="year" tick={{ fill: axisTickColor }} />
                           <YAxis tickFormatter={compactNumber} tick={{ fill: axisTickColor }} />
-                          <Tooltip filterNull={false} content={<FinancialTooltip unit="٪" format={formatChartNumber} />} />
-                          <Line type="monotone" dataKey="value" name={efficiencyLabel} stroke="var(--accent-risk)" strokeWidth={3} dot={{ r: 4 }} />
+                          <Tooltip filterNull={false} content={<FinancialTooltip seriesColors={{ value: chartColors.risk }} unit="٪" format={formatChartNumber} />} />
+                          <Line type="monotone" dataKey="value" name={efficiencyLabel} stroke={chartColors.risk} strokeWidth={3} dot={{ r: 4 }} />
                         </LineChart>
                       ) : (
                         <LineChart data={chart.data.netMarginData}><ChartSignature/>
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="year" tick={{ fill: axisTickColor }} />
                           <YAxis tickFormatter={compactNumber} tick={{ fill: axisTickColor }} />
-                          <Tooltip filterNull={false} content={<FinancialTooltip unit="٪" format={formatChartNumber} />} />
-                          <Line type="monotone" dataKey="value" name="حاشیه سود خالص" stroke="var(--brand-primary)" strokeWidth={3} dot={{ r: 4 }} />
+                          <Tooltip filterNull={false} content={<FinancialTooltip seriesColors={{ value: chartColors.mint }} unit="٪" format={formatChartNumber} />} />
+                          <Line type="monotone" dataKey="value" name="حاشیه سود خالص" stroke={chartColors.mint} strokeWidth={3} dot={{ r: 4 }} />
                         </LineChart>
                       )}
                     </ResponsiveContainer>
@@ -1143,7 +1144,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           <CartesianGrid strokeDasharray="2 5" stroke={gridStroke}/>
                           <XAxis dataKey="label" tick={<FinancialPeriodTick fill={axisTickColor}/>} height={52}/>
                           <YAxis tickFormatter={formatChartNumber} tick={{fill:axisTickColor}} width={55}/>
-                          <Tooltip filterNull={false} content={<FinancialTooltip unit="مرتبه" format={formatChartNumber}/>}/>
+                          <Tooltip filterNull={false} content={<FinancialTooltip seriesColors={{ [key]: color }} unit="مرتبه" format={formatChartNumber}/>}/>
                           <Line dataKey={key} name={title} stroke={color} strokeWidth={2} dot={{r:3}}/>
                         </LineChart>
                       </ResponsiveContainer></div>:<p className="text-sm my-8">قیمت پایانی یا دادهٔ مالی لازم برای محاسبهٔ این نسبت موجود نیست.</p>}

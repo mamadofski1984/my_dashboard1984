@@ -45,41 +45,42 @@ export function CompanyHeader({ ticker, name, industry, imageUrl, latestPeriod }
   </header>;
 }
 
-const chartSeriesColors: Record<string, string> = {
-  '6366f1': '#6366F1',
-  '10b981': '--brand-primary',
-  'f59e0b': '--accent-warm',
-  'ef4444': '--accent-risk',
-  'f43f5e': '--accent-risk',
-  '3b82f6': '--text-secondary',
-  '06b6d4': '--brand-secondary',
-  '047857': '--brand-primary',
+export const chartColors = {
+  indigo: '#6366F1',
+  mint: '#3CDDC7',
+  amber: '#F59E0B',
+  lightAmber: '#FFB95F',
+  risk: '#FF897D',
+  blue: '#60A5FA',
+  cyan: '#06B6D4',
+  violet: '#8B5CF6',
+  muted: '#94A8B3',
+} as const;
+
+const chartSeriesColors = {
+  '6366f1': chartColors.indigo,
+  '10b981': chartColors.mint,
+  'f59e0b': chartColors.amber,
+  'ef4444': chartColors.risk,
+  'f43f5e': chartColors.risk,
+  '3b82f6': chartColors.blue,
+  '06b6d4': chartColors.cyan,
 };
-
-const seriesPaint = (color: string) => color.startsWith("--") ? "var(" + color + ")" : color;
-
-export function chartSwatch(color?: string) {
-  if (color === 'url(#amberBarGrad)') return '#FFB95F';
-  if (color === 'url(#mintAreaGrad)') return '#3CDDC7';
-  const id = color?.match(/^url(#series-([a-f0-9]+))$/)?.[1];
-  if (id && chartSeriesColors[id]) return seriesPaint(chartSeriesColors[id]);
-  return color || 'var(--brand-primary)';
-}
 
 export function ChartGradients() {
   return <defs>
   <linearGradient id="amberBarGrad" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0%" stopColor="#FFB95F" stopOpacity={0.95} />
-    <stop offset="55%" stopColor="#F59E0B" stopOpacity={0.72} />
-    <stop offset="100%" stopColor="#F59E0B" stopOpacity={0.14} />
+    <stop offset="0%" stopColor={chartColors.lightAmber} stopOpacity={0.95} />
+    <stop offset="55%" stopColor={chartColors.amber} stopOpacity={0.72} />
+    <stop offset="100%" stopColor={chartColors.amber} stopOpacity={0.14} />
   </linearGradient>
 
   <linearGradient id="mintAreaGrad" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0%" stopColor="#3CDDC7" stopOpacity={0.32} />
-    <stop offset="100%" stopColor="#3CDDC7" stopOpacity={0} />
+    <stop offset="0%" stopColor={chartColors.mint} stopOpacity={0.32} />
+    <stop offset="100%" stopColor={chartColors.mint} stopOpacity={0} />
   </linearGradient>
-    {Object.entries(chartSeriesColors).map(([color, token]) =>
-    <linearGradient key={color} id={'series-' + color} x2="0" y2="1">
-      <stop stopColor={seriesPaint(token)}/><stop offset="1" stopColor={seriesPaint(token)} stopOpacity=".55"/>
+    {Object.entries(chartSeriesColors).map(([id, color]) =>
+    <linearGradient key={id} id={'series-' + id} x2="0" y2="1">
+      <stop stopColor={color}/><stop offset="1" stopColor={color} stopOpacity=".55"/>
     </linearGradient>)}</defs>;
 }
