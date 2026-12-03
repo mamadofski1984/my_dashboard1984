@@ -180,3 +180,103 @@ html .welcome button{background:var(--brand-primary);color:var(--bg-canvas);bord
 .lens-canvas[data-theme="obsidian-emerald"] :is(.text-amber-400, .text-amber-500) {
   color: #F59E0B;
 }
+
+/* =========================================================
+   تم روشن ۱: سنگ‌مرمر و فیروزه‌ای (جایگزین silver-mist)
+   ========================================================= */
+.lens-canvas[data-theme="silver-mist"] {
+  color-scheme: light;
+  --bg-canvas: #F4F7F9;
+  --bg-surface: rgba(255, 255, 255, 0.92);
+  --bg-elevated: #EFF7F6;
+  --brand-primary: #0F766E;
+  --brand-secondary: #134E4A;
+  --accent-warm: #D97706;
+  --accent-risk: #E11D48;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --border-rim: rgba(19, 78, 74, 0.12);
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(ellipse 65% 45% at 75% 6%, rgba(13, 148, 136, 0.08), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 15% 88%, rgba(217, 119, 6, 0.05), transparent 65%);
+}
+
+.lens-canvas[data-theme="silver-mist"] :is(.lens-card, .edu-card) {
+  background-color: #FFFFFF;
+  background-image: linear-gradient(145deg, #FFFFFF 0%, #F7FBFA 65%, #EFF7F6 100%);
+  border-color: rgba(19, 78, 74, 0.12);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.lens-canvas[data-theme="silver-mist"] .lens-rail {
+  background-color: #F8FAFC;
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #F1F6F8 100%);
+  border-color: rgba(19, 78, 74, 0.10);
+}
+
+.lens-canvas[data-theme="silver-mist"] .lens-bar {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(12px);
+  border-color: rgba(19, 78, 74, 0.10);
+}
+
+.lens-canvas[data-theme="silver-mist"] .lens-inset {
+  background-color: #F1F7F6;
+  border-color: rgba(19, 78, 74, 0.12);
+}
+
+.lens-canvas[data-theme="silver-mist"] .bg-amber-500 {
+  background-color: #0F766E;
+  color: #FFFFFF;
+}
+
+/* =========================================================
+   تم روشن ۲: کاغذ گرم و زمرد تیره مات (جایگزین mint-alabaster)
+   ========================================================= */
+.lens-canvas[data-theme="mint-alabaster"] {
+  color-scheme: light;
+  --bg-canvas: #EAE4D7;
+  --bg-surface: #F3EEE3;
+  --bg-elevated: #E5DEC9;
+  --brand-primary: #064E3B;
+  --brand-secondary: #1C2420;
+  --accent-warm: #B45309;
+  --accent-risk: #BE123C;
+  --text-primary: #1C1917;
+  --text-secondary: #57534E;
+  --border-rim: rgba(120, 113, 108, 0.35);
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(ellipse 65% 45% at 75% 6%, rgba(180, 83, 9, 0.07), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 15% 88%, rgba(6, 95, 70, 0.07), transparent 65%);
+}
+
+.lens-canvas[data-theme="mint-alabaster"] :is(.lens-card, .edu-card) {
+  background-color: #F3EEE3;
+  background-image: linear-gradient(145deg, #F6F2E8 0%, #EFE9DC 65%, #E8E1D2 100%);
+  border-color: rgba(120, 113, 108, 0.35);
+  box-shadow: 0 2px 10px rgba(28, 36, 32, 0.05), inset 0 1px 0 rgba(255, 252, 245, 0.55);
+}
+
+.lens-canvas[data-theme="mint-alabaster"] .lens-rail {
+  background-color: #E5DEC9;
+  background-image: linear-gradient(180deg, #EAE3D5 0%, #DFD7C6 100%);
+  border-color: rgba(120, 113, 108, 0.35);
+}
+
+.lens-canvas[data-theme="mint-alabaster"] .lens-bar {
+  background: rgba(239, 234, 224, 0.90);
+  backdrop-filter: blur(12px);
+  border-color: rgba(120, 113, 108, 0.35);
+}
+
+.lens-canvas[data-theme="mint-alabaster"] .lens-inset {
+  background-color: #EFEAE0;
+  border-color: rgba(120, 113, 108, 0.32);
+}
+
+.lens-canvas[data-theme="mint-alabaster"] .bg-amber-500 {
+  background-color: #064E3B;
+  color: #FFFFFF;
+}
