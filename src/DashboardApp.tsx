@@ -11,10 +11,8 @@ import { marketRepository } from './repositories/MarketDataRepository';
 import type { ManifestData, MasterIndexData, SymbolDetailData } from './types/marketContract';
 import { runIdempotentLegacyMigration, readUserStorage } from './utils/legacyStorageMigration';
 import { fiscalScope, type AnnualScope, extractActiveAnnualStatements, formatRatioBadge, instrumentProfile, mapContractDetail, normalizeMarketSearch, parseDecimalSafe } from './utils/contractViewMapper';
-import { createMarketBackup, prepareMarketRestore, restoreMarketBackup } from './utils/marketBackup';
-import { calculateRatios } from './utils/financialRatios';
 import {CompanyHeader,useTerminalTheme,ChartGradients,compactNumber} from './components/Terminal';
-import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
+import { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
 import {
   LineChart, Line, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, ReferenceLine, ComposedChart
@@ -23,12 +21,12 @@ import {
   Building2, TrendingUp, Activity, Target,
   BarChart as BarChartIcon, Percent, Layers, Calculator,
   DollarSign, RefreshCw, Download, LayoutDashboard,
-  Menu, X, BookOpen, Upload, FolderUp, BellRing, Sparkles, Scale, Briefcase, Database,
+  Menu, X, BookOpen, BellRing, Sparkles, Scale, Briefcase, Database,
   Search, Factory
 } from 'lucide-react';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { PERSIAN_MONTHS, normalizeDigits } from './utils/persianFormat';
+import { normalizeDigits } from './utils/persianFormat';
 
 const ForecastTab = lazy(() => import('./components/ForecastTab').then(module => ({ default: module.ForecastTab })));
 const MarketFixtures = lazy(() => import('./components/MarketFixtures').then(module => ({ default: module.MarketFixtures })));
@@ -89,7 +87,6 @@ export default function DashboardApp() {
   const [attempt, setAttempt] = useState(0);
   const [selected, setSelected] = useState(selectedInstrumentFromUrl);
   const [page, setPage] = useState<DashboardPage>(pageFromUrl);
-  const [restoreVersion, setRestoreVersion] = useState(0);
   useEffect(runIdempotentLegacyMigration, []);
   useEffect(() => {
     const onRoute = () => {
@@ -141,10 +138,10 @@ export default function DashboardApp() {
     {error && <button className="mx-4 underline" onClick={() => { setError(''); setAttempt(value => value + 1); }}>تلاش دوباره</button>}
   </main>;
   const active = result?.key === requestKey ? result : undefined;
-  return <Dashboard key={requestKey + ':' + new URLSearchParams(location.hash.split('?')[1]).get('view') + (active ? ':ready' : ':loading') + ':' + restoreVersion}
+  return <Dashboard key={requestKey + ':' + new URLSearchParams(location.hash.split('?')[1]).get('view') + (active ? ':ready' : ':loading')}
     release={release} selectedSymbol={instrument.instrumentId} detail={active?.detail ?? null}
     status={active?.failed ? 'بارگذاری پرونده ناشر ناموفق بود' : !active ? 'در حال بارگذاری پرونده ناشر…' : active.detail ? 'پرونده ناشر آماده است' : 'پرونده مالی موجود نیست'}
-    mainPage={page} setMainPage={setPage} onRestore={() => setRestoreVersion(value => value + 1)} refresh={() => setAttempt(value => value + 1)}
+    mainPage={page} setMainPage={setPage} refresh={() => setAttempt(value => value + 1)}
     selectInstrument={id => {
       const url = instrumentUrl(id);
       if (url.href !== location.href) history.pushState(history.state, '', url);
@@ -153,7 +150,7 @@ export default function DashboardApp() {
     }} />;
 }
 
-function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, mainPage, setMainPage, refresh, selectInstrument, onRestore }: {
+function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, mainPage, setMainPage, refresh, selectInstrument }: {
   release: { manifest: ManifestData; index: MasterIndexData };
   selectedSymbol: string;
   detail: SymbolDetailData | null;
@@ -161,7 +158,6 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
   mainPage: DashboardPage;
   setMainPage: (page: DashboardPage) => void;
   refresh: () => void;
-  onRestore: () => void;
   selectInstrument: (id: string) => void;
 }) {
   const instruments = release.index.instruments;
@@ -203,17 +199,11 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
   const FUNDAMENTAL_DYNAMIC_KEY = instrument.issuerId + '_user_overrides_v2';
   const [symbolSearchQuery, setSymbolSearchQuery] = useState('');
   const [selectedIndustryFilter, setSelectedIndustryFilter] = useState('همه گروه‌های صنعتی');
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => { mounted.current = false; };
-  }, []);
   const {theme,darkMode} = useTerminalTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
 
   const codalList = view.codalAnnouncements;
   const liveDisclosures = view.disclosuresList;
-  const [localStatus, setCodalStatus] = useState<{ type: string; text: string }>();
 
   const [codalSearch, setCodalSearch] = useState<string>('');
   const [codalYearFilter, setCodalYearFilter] = useState<string>('all');
@@ -225,9 +215,6 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
 
   const [localFundStore, setLocalFundStore] = useState<any>(() => readUserStorage(FUNDAMENTAL_DYNAMIC_KEY));
   const fundStore = localFundStore ?? view.fundStore;
-  const [excelParsePreview, setExcelParsePreview] = useState<any>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const jsonRestoreInputRef = useRef<HTMLInputElement | null>(null);
 
   const [interpretiveList, setInterpretiveList] = useState<any[]>(() => {
     const stored = readUserStorage<any[]>(INTERPRETIVE_NOTES_KEY);
@@ -275,152 +262,9 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
 
   useEffect(() => { setCodalPage(1); }, [codalSearch, codalYearFilter]);
 
-  const handleRestoreJSON = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    try {
-      const payload: unknown = JSON.parse(await file.text());
-      if (!mounted.current) return;
-      const writes = prepareMarketRestore(payload, instruments.map(item => item.issuerId), instrument.issuerId);
-      if (writes.size === 0) {
-        setCodalStatus({ type: 'info', text: 'یادداشت یا ویرایشی در فایل پشتیبان وجود ندارد.' });
-        return;
-      }
-      const overwrite = [...writes].some(([key, value]) => {
-        const stored = localStorage.getItem(key);
-        return stored !== null && stored !== value;
-      });
-      if (overwrite && !window.confirm('یادداشت‌ها یا ویرایش‌های موجود برای ناشران این فایل جایگزین شوند؟')) return;
-      restoreMarketBackup(writes);
-      onRestore();
-      alert('یادداشت‌ها و ویرایش‌های فایل پشتیبان بازیابی شدند.');
-    } catch (error) {
-      if (mounted.current) setCodalStatus({ type: 'error', text: error instanceof Error ? error.message : 'بازیابی فایل پشتیبان ناموفق بود.' });
-    }
-  };
-
-  const handleExcelFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
-    let parseCodalExcelBuffer: typeof import('./utils/excelParser').parseCodalExcelBuffer;
-    try {
-      ({ parseCodalExcelBuffer } = await import('./utils/excelParser'));
-    } catch {
-      if (mounted.current) setCodalStatus({ type: 'error', text: 'بارگذاری ابزار خواندن اکسل ناموفق بود.' });
-      return;
-    }
-    if (!mounted.current) return;
-
-    if (files.length === 1) {
-      const file = files[0];
-      const reader = new FileReader();
-      reader.onload = (evt) => {
-      if (!mounted.current) return;
-        try {
-          const buffer = evt.target?.result as ArrayBuffer;
-          const parsed = parseCodalExcelBuffer(buffer, file.name, fundStore);
-          setExcelParsePreview(parsed);
-        } catch (err) {
-          console.error(err);
-          alert('خطا در پردازش فایل اکسل.');
-        }
-      };
-      reader.readAsArrayBuffer(file);
-      e.target.value = '';
-      return;
-    }
-
-    const batchUpdates: Record<string, number> = {};
-    const processedSummary: string[] = [];
-
-    for (const file of files) {
-      try {
-        const buffer = await file.arrayBuffer();
-      if (!mounted.current) return;
-        const parsed = parseCodalExcelBuffer(buffer, file.name, fundStore);
-        if (parsed.reportType === 'monthly_n30' && parsed.targetMonth && parsed.monthlySales && parsed.monthlySales > 0) {
-          batchUpdates[parsed.targetMonth] = parsed.monthlySales;
-          processedSummary.push(`${parsed.targetMonth}: ${parsed.monthlySales}`);
-        }
-      } catch {
-        // ignore
-      }
-    }
-
-    if (Object.keys(batchUpdates).length > 0) {
-      const updatedStore = {
-        ...fundStore,
-        lastExcelFileName: `بارگذاری گروهی (${processedSummary.length} فایل ماهانه)`,
-        lastExcelUploadDate: new Date().toLocaleDateString('fa-IR'),
-        incomeData: fundStore.incomeData.map((row: any) =>
-          batchUpdates[row.month] !== undefined ? { ...row, year1405: batchUpdates[row.month] } : row
-        )
-      };
-      setLocalFundStore(updatedStore);
-      localStorage.setItem(FUNDAMENTAL_DYNAMIC_KEY, JSON.stringify(updatedStore));
-      setCodalStatus({
-        type: 'success',
-        text: `پردازش گروهی انجام شد: ${processedSummary.join(' | ')} میلیارد تومان`
-      });
-    } else {
-      alert('هیچ گزارش فعالیت ماهانه معتبری در فایل‌های انتخاب‌شده شناسایی نشد.');
-    }
-    e.target.value = '';
-  };
-
-  const handleApplyExcelToDashboard = () => {
-    if (!excelParsePreview) return;
-
-    if (excelParsePreview.reportType === 'monthly_n30') {
-      const { targetMonth, monthlySales, fileName } = excelParsePreview;
-      const updatedStore = {
-        ...fundStore,
-        lastExcelFileName: `${fileName} (${targetMonth})`,
-        lastExcelUploadDate: new Date().toLocaleDateString('fa-IR'),
-        incomeData: fundStore.incomeData.map((row: any) =>
-          row.month === targetMonth ? { ...row, year1405: Number(monthlySales) } : row
-        )
-      };
-      setLocalFundStore(updatedStore);
-      localStorage.setItem(FUNDAMENTAL_DYNAMIC_KEY, JSON.stringify(updatedStore));
-      setExcelParsePreview(null);
-      return;
-    }
-
-    const { revenue, adminCost, opProfit, netProfit, ocf, equity, liabilities, assets, fileName } = excelParsePreview;
-    const ratios = calculateRatios({
-      revenue, operating_profit: opProfit, net_profit: netProfit, total_equity: equity,
-      total_assets: assets, total_liabilities: liabilities, operating_cash_flow: ocf
-    }, {}, activeConfig.tseIndustryGroup);
-    const { opMargin: calcOpMargin, netMargin: calcNetMargin, roe: calcROE, efficiency: calcEfficiency } = ratios;
-
-    const updatedStore = {
-      ...fundStore,
-      lastExcelFileName: fileName,
-      lastExcelUploadDate: new Date().toLocaleDateString('fa-IR'),
-      annualIncomeData: fundStore.annualIncomeData.map((r: any) => (r.year === '۱۴۰۵' ? { ...r, value: revenue, netProfit } : r)),
-      opMarginData: fundStore.opMarginData.map((r: any) => (r.year === '۱۴۰۵' ? { ...r, value: calcOpMargin } : r)),
-      netMarginData: fundStore.netMarginData.map((r: any) => (r.year === '۱۴۰۵' ? { ...r, value: calcNetMargin } : r)),
-      roeData: fundStore.roeData.map((r: any) => (r.year === '۱۴۰۵' ? { ...r, value: calcROE } : r)),
-      efficiencyData: fundStore.efficiencyData.map((r: any) => (r.year === '۱۴۰۵' ? { ...r, value: calcEfficiency } : r)),
-      cashFlowData: fundStore.cashFlowData.map((r: any) => (r.year === '۱۴۰۵' ? { ...r, value: ocf } : r)),
-      balanceSheetData: fundStore.balanceSheetData.map((r: any) => (r.year === '۱۴۰۴' ? { ...r, liabilities, equity } : r)),
-      interimReport: { ...fundStore.interimReport, revenue, adminCost, opProfit, opMargin: calcOpMargin, netProfit, netMargin: calcNetMargin },
-      ratiosDef: fundStore.ratiosDef.map((r: any) => {
-        if (r.id in ratios) return { ...r, current: ratios[r.id as keyof typeof ratios] };
-        return r;
-      })
-    };
-    setLocalFundStore(updatedStore);
-    localStorage.setItem(FUNDAMENTAL_DYNAMIC_KEY, JSON.stringify(updatedStore));
-    setExcelParsePreview(null);
-  };
-
   const handleResetFundamentalStore = () => {
     setLocalFundStore(undefined);
     localStorage.removeItem(FUNDAMENTAL_DYNAMIC_KEY);
-    setExcelParsePreview(null);
   };
 
   const handleAddInterpretiveHighlight = () => {
@@ -504,17 +348,6 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
     return list;
   }, [liveDisclosures, disclosureGroupFilter]);
 
-  const handleExportJSON = () => {
-    const payload = createMarketBackup(instruments.map(item => item.issuerId));
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `market-dashboard-backup-${payload.exportedAt.slice(0, 10)}.json`;
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-
   const annualIncomeForCurrency = (rows: typeof view.financialTimeline) => rows.map(item => {
     const end = jalaliKey(item.statement?.periodEndJalali ?? '');
     const rate = currency === 'USD' && item.statement && end ? averageFx(rates,end,item.statement.periodMonths) : null;
@@ -528,6 +361,9 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
   });
   const activeStatements=extractActiveAnnualStatements(detail?.statements ?? []).activeStatements;
   const latestStatement=view.financialTimeline.findLast(row=>row.statement)?.statement;
+  const ratioBasis = latestStatement && (latestStatement.periodMonths === 12
+    ? toPersianDigits(String(latestStatement.fiscalYear)) + " (سالانه)"
+    : toPersianDigits(String(latestStatement.periodMonths)) + " ماهه " + toPersianDigits(String(latestStatement.fiscalYear)));
   const materialityStatement=(date:string)=>activeStatements.filter(row=>row.consolidationScope==='standalone'
     && row.periodMonths===12 && !!row.periodEndJalali && jalaliKey(row.periodEndJalali)<=jalaliKey(date))
     .sort((a,b)=>String(b.periodEndJalali).localeCompare(String(a.periodEndJalali)))[0];
@@ -605,8 +441,6 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
   return (
     <div dir="rtl" data-theme={theme} className={`min-h-screen flex transition-colors duration-200 font-sans ${bgPage}`}>
       <svg width="0" height="0" aria-hidden="true" className="absolute"><ChartGradients /></svg>
-      <input ref={fileInputRef} type="file" accept=".xlsx,.xls" multiple onChange={handleExcelFileUpload} className="hidden" />
-      <input ref={jsonRestoreInputRef} type="file" accept=".json" onChange={handleRestoreJSON} className="hidden" />
 
       {mobileMenuOpen && <div className="fixed inset-0 bg-black/60 z-40 lg:hidden" onClick={() => setMobileMenuOpen(false)} />}
 
@@ -741,14 +575,6 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
 
         <div className={`p-4 border-t space-y-2 ${borderSubtle}`}>
           <label className="flex justify-between items-center p-3">پوسته<ThemePicker/></label>
-          <div className="grid grid-cols-2 gap-2">
-            <button onClick={handleExportJSON} className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold cursor-pointer ${borderSubtle}`}>
-              <Download className="w-4 h-4 text-emerald-500" /><span>بکاپ JSON</span>
-            </button>
-            <button onClick={() => jsonRestoreInputRef.current?.click()} className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold cursor-pointer ${borderSubtle}`}>
-              <FolderUp className="w-4 h-4 text-amber-500" /><span>بازیابی JSON</span>
-            </button>
-          </div>
         </div>
       </aside>
 
@@ -770,9 +596,6 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <button onClick={() => fileInputRef.current?.click()} className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium cursor-pointer" title="انتخاب همزمان یک یا چند فایل اکسل">
-                <Upload className="w-3.5 h-3.5" /><span className="hidden md:inline">آپلود اکسل (تکی/گروهی)</span>
-              </button>
               <a href="#/creative" className="rounded-xl border px-3 py-2 text-xs inline-flex items-center gap-2">
                 <LayoutDashboard className="w-4 h-4" /> صفحهٔ خانه
               </a>
@@ -788,7 +611,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
           <div className={`px-4 py-2 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2 ${cardStyle}`}>
             <div className="flex flex-wrap items-center gap-4">
               <span>• {instrument.coverageState === 'full' ? 'پوشش کامل' : instrument.coverageState === 'partial' ? 'پوشش جزئی' : 'فقط فهرست'}</span>
-              <span>• {localStatus?.text ?? status}</span>
+              <span>• {status}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span>دلار مبنا (ریال)</span>
@@ -802,114 +625,6 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
           onSave={saveCorrection} cardStyle={cardStyle} />}
 
         {/* EXCEL PARSE PREVIEW BANNER */}
-        {excelParsePreview && (
-          <div className="max-w-7xl w-full mx-auto px-4 md:px-6 mt-4">
-            <div className={`p-5 rounded-2xl border-2 border-emerald-500/60 shadow-xl ${cardStyle}`}>
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                <div>
-                  <h3 className="text-sm font-bold text-emerald-400">
-                    {excelParsePreview.reportType === 'monthly_n30'
-                      ? `استخراج گزارش فعالیت ماهانه (ن-۳۰) ${activeConfig.ticker} (${activeConfig.fullName})`
-                      : `استخراج صورت مالی (ن-۱۰) ${activeConfig.ticker} (${activeConfig.fullName})`}: {excelParsePreview.fileName}
-                  </h3>
-                  <p className={`text-xs mt-1 ${textMuted}`}>
-                    {excelParsePreview.confidenceNote || 'اعداد به میلیارد تومان استخراج شدند؛ پس از بررسی، دکمه «اعمال در داشبورد» را بزنید.'}
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <button onClick={handleApplyExcelToDashboard} className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">
-                    اعمال در داشبورد
-                  </button>
-                  <button onClick={() => setExcelParsePreview(null)} className={`px-3 py-1.5 rounded-xl border text-xs cursor-pointer ${borderSubtle}`}>
-                    انصراف
-                  </button>
-                </div>
-              </div>
-
-              {excelParsePreview.reportType === 'monthly_n30' ? (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg text-xs">
-                    <div className={`p-3 rounded-xl border ${subCardStyle}`}>
-                      <label className={`block mb-1 ${textMuted}`}>ماه گزارش</label>
-                      <select
-                        value={excelParsePreview.targetMonth}
-                        onChange={(e) => setExcelParsePreview((p: any) => ({ ...p, targetMonth: e.target.value }))}
-                        className={`w-full px-2.5 py-1.5 rounded border font-bold ${cardStyle}`}
-                      >
-                        {PERSIAN_MONTHS.map((m) => (
-                          <option key={m} value={m}>{m}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className={`p-3 rounded-xl border border-emerald-500/40 ${subCardStyle}`}>
-                      <label className="block mb-1 text-emerald-400 font-bold">جمع کل فروش خالص ماه (میلیارد تومان)</label>
-                      <input
-                        type="number"
-                        step="0.1"
-                        value={excelParsePreview.monthlySales}
-                        onChange={(e) => setExcelParsePreview((p: any) => ({ ...p, monthlySales: Number(e.target.value) }))}
-                        className={`w-full px-2.5 py-1.5 rounded border font-black text-emerald-400 ${cardStyle}`}
-                        dir="ltr"
-                      />
-                    </div>
-                  </div>
-
-                  {excelParsePreview.breakdown && (
-                    <div className={`p-3.5 rounded-xl border text-xs ${subCardStyle}`}>
-                      <span className="font-bold text-amber-500 block mb-2">
-                        جزئیات استخراج‌شده از سطرهای اکسل (راستی‌آزمایی حسابداری):
-                      </span>
-                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                        <div>
-                          <span className={`block text-[11px] ${textMuted}`}>فروش داخلی:</span>
-                          <span className="font-bold" dir="ltr">{formatNum(excelParsePreview.breakdown.domestic, 1)}</span>
-                        </div>
-                        <div>
-                          <span className={`block text-[11px] ${textMuted}`}>فروش صادراتی:</span>
-                          <span className="font-bold" dir="ltr">{formatNum(excelParsePreview.breakdown.exportSales, 1)}</span>
-                        </div>
-                        <div>
-                          <span className={`block text-[11px] ${textMuted}`}>درآمد خدمات:</span>
-                          <span className="font-bold" dir="ltr">{formatNum(excelParsePreview.breakdown.services, 1)}</span>
-                        </div>
-                        <div>
-                          <span className={`block text-[11px] ${textMuted}`}>برگشت از فروش (-):</span>
-                          <span className="font-bold text-rose-400" dir="ltr">{formatNum(excelParsePreview.breakdown.salesReturn, 1)}</span>
-                        </div>
-                        <div>
-                          <span className={`block text-[11px] ${textMuted}`}>تخفیفات (-):</span>
-                          <span className="font-bold text-rose-400" dir="ltr">{formatNum(excelParsePreview.breakdown.discounts, 1)}</span>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                  {[
-                    { key: 'revenue', label: 'درآمد عملیاتی' },
-                    { key: 'adminCost', label: 'هزینه عمومی/اداری' },
-                    { key: 'opProfit', label: 'سود عملیاتی' },
-                    { key: 'netProfit', label: 'سود خالص' },
-                  ].map((f) => (
-                    <div key={f.key} className={`p-2.5 rounded-xl border ${subCardStyle}`}>
-                      <label className={`block mb-1 ${textMuted}`}>{f.label}</label>
-                      <input
-                        type="number"
-                        step="0.1"
-                        value={excelParsePreview[f.key]}
-                        onChange={(e) => setExcelParsePreview((p: any) => ({ ...p, [f.key]: Number(e.target.value) }))}
-                        className={`w-full px-2 py-1 rounded border font-bold text-amber-500 ${cardStyle}`}
-                        dir="ltr"
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
         {showUsdHistory && <UsdHistoryDialog rates={rates} onClose={()=>setShowUsdHistory(false)} />}
         <div key={mainPage} className={mainPage === 'education' ? undefined : 'fd-section-enter'}>
         {/* TAB 1: OVERVIEW */}
@@ -999,16 +714,6 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
         {mainPage === 'fundamental' && !indexOnly && (
           <ErrorBoundary sectionName="داده‌های بنیادی و مالی">
             <main className="max-w-7xl w-full mx-auto px-4 md:px-6 mt-6 space-y-6 pb-12">
-              <div className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${cardStyle}`}>
-                <div>
-                  <h3 className={`text-sm font-bold ${textHeading}`}>به‌روزرسانی خودکار نمودارها و نسبت‌های {activeConfig.ticker} ({activeConfig.fullName})</h3>
-                  <p className={`text-xs ${textMuted}`}>{fundStore.lastExcelFileName ? `منبع فعال: ${fundStore.lastExcelFileName}` : 'فایل‌های اکسل ماهانه یا صورت مالی را همزمان انتخاب کنید.'}</p>
-                </div>
-                <div className="flex gap-2">
-                  <button onClick={() => fileInputRef.current?.click()} className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">انتخاب فایل‌های اکسل</button>
-                </div>
-              </div>
-
               <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
                 <section className={`rounded-2xl border p-6 xl:col-span-2 ${cardStyle}`}>
                   <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
@@ -1083,7 +788,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="label" interval={0} height={54} tick={<FinancialPeriodTick fill={axisTickColor} />} />
                           <YAxis width={92} tickMargin={8} tickFormatter={formatChartNumber} tick={{ fill: axisTickColor }} label={{ value: valUnit, angle: -90, position: 'left', offset: 8, fill: axisTickColor }} />
-                          <Tooltip content={<FinancialTooltip unit={valUnit} format={formatChartNumber} />} />
+                          <Tooltip filterNull={false} content={<FinancialTooltip unit={valUnit} format={formatChartNumber} />} />
                           <Bar dataKey="revenueDisplay" name="درآمد عملیاتی" fill={amberBarFill} radius={[4, 4, 0, 0]} maxBarSize={45} />
                           {midnightMint ? (
                             <Area type="monotone" dataKey="profitDisplay" name="سود خالص" stroke="var(--brand-primary)" strokeWidth={3} fill="url(#mintAreaGrad)" fillOpacity={1} baseValue="dataMin" />
@@ -1092,12 +797,13 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           )}
                         </ComposedChart>
                       ) : activeTab === 'monthly_income' ? (
-                        <BarChart data={monthlyIncomeForCurrency} margin={unitChartMargin}><ChartSignature/>
+                        <BarChart data={monthlyIncomeForCurrency} margin={{ ...unitChartMargin, right: currency === "IRR" && avg1404Monthly > 0 ? 100 : unitChartMargin.right }}><ChartSignature/>
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="month" interval={0} height={44} tickMargin={10} tick={{ fill: axisTickColor, fontSize: 12 }} />
                           <YAxis width={92} tickMargin={8} tickFormatter={formatChartNumber} tick={{ fill: axisTickColor }} label={{ value: valUnit, angle: -90, position: 'left', offset: 8, fill: axisTickColor }} />
-                          <Tooltip content={<FinancialTooltip unit={valUnit} format={formatChartNumber} />} />
-                          {currency==='IRR' && avg1404Monthly > 0 && <ReferenceLine y={avg1404Monthly*10} stroke="var(--brand-primary)" strokeDasharray="5 5" />}
+                          <Tooltip filterNull={false} content={<FinancialTooltip unit={valUnit} format={formatChartNumber} />} />
+                          {currency==='IRR' && avg1404Monthly > 0 && <ReferenceLine y={avg1404Monthly * 10} stroke="var(--brand-primary)" strokeDasharray="5 5" ifOverflow="extendDomain"
+                              label={{ value: "میانگین ۱۴۰۴", position: "right", offset: 8, fill: "var(--brand-primary)", fontSize: 11 }} />}
                           <Bar dataKey="year1403" name="۱۴۰۳" fill="url(#series-6366f1)" radius={[4, 4, 0, 0]} maxBarSize={28} />
                           <Bar dataKey="year1404" name="۱۴۰۴" fill="url(#series-10b981)" radius={[4, 4, 0, 0]} maxBarSize={28} />
                           <Bar dataKey="year1405" name="۱۴۰۵" fill={amberBarFill} radius={[4, 4, 0, 0]} maxBarSize={28} />
@@ -1107,7 +813,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="label" interval={0} height={54} tick={<FinancialPeriodTick fill={axisTickColor} />} />
                           <YAxis width={92} tickMargin={8} tickFormatter={formatChartNumber} tick={{ fill: axisTickColor }} label={{ value: 'میلیارد تومان', angle: -90, position: 'left', offset: 8, fill: axisTickColor }} />
-                          <Tooltip content={<FinancialTooltip unit="میلیارد تومان" format={formatChartNumber} />} />
+                          <Tooltip filterNull={false} content={<FinancialTooltip unit="میلیارد تومان" format={formatChartNumber} />} />
                           <Bar dataKey="value" name="درآمد عملیاتی" fill={amberBarFill} radius={[4, 4, 0, 0]} maxBarSize={26} />
                           <Bar dataKey="cost" name="بهای تمام‌شده / هزینه" fill="url(#series-ef4444)" radius={[4, 4, 0, 0]} maxBarSize={26} />
                           <Bar dataKey="opProfit" name="سود عملیاتی" fill="url(#series-3b82f6)" radius={[4, 4, 0, 0]} maxBarSize={26} />
@@ -1118,7 +824,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="label" interval={0} height={54} tick={<FinancialPeriodTick fill={axisTickColor} />} />
                           <YAxis width={92} tickMargin={8} tickFormatter={formatChartNumber} tick={{ fill: axisTickColor }} label={{ value: 'میلیارد تومان', angle: -90, position: 'left', offset: 8, fill: axisTickColor }} />
-                          <Tooltip content={<FinancialTooltip unit="میلیارد تومان" format={formatChartNumber} />} />
+                          <Tooltip filterNull={false} content={<FinancialTooltip unit="میلیارد تومان" format={formatChartNumber} />} />
                           <ReferenceLine y={0} stroke={axisTickColor} />
                           <Bar dataKey="cashFlow" name="جریان نقد عملیاتی (OCF)" fill="url(#series-06b6d4)" radius={[4, 4, 0, 0]} maxBarSize={45} />
                         </BarChart>
@@ -1127,7 +833,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="label" interval={0} height={54} tick={<FinancialPeriodTick fill={axisTickColor} />} />
                           <YAxis width={92} tickMargin={8} tickFormatter={formatChartNumber} tick={{ fill: axisTickColor }} label={{ value: 'میلیارد تومان', angle: -90, position: 'left', offset: 8, fill: axisTickColor }} />
-                          <Tooltip content={<FinancialTooltip unit="میلیارد تومان" format={formatChartNumber} />} />
+                          <Tooltip filterNull={false} content={<FinancialTooltip unit="میلیارد تومان" format={formatChartNumber} />} />
                           <Bar dataKey="equity" name="حقوق مالکانه" fill="url(#series-10b981)" radius={[4, 4, 0, 0]} maxBarSize={38} />
                           <Bar dataKey="liabilities" name="کل بدهی‌ها" fill="url(#series-f43f5e)" radius={[4, 4, 0, 0]} maxBarSize={38} />
                         </BarChart>
@@ -1136,7 +842,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           <CartesianGrid strokeDasharray="2 5" stroke={gridStroke}/>
                           <XAxis dataKey="label" tick={{fill:axisTickColor}}/>
                           <YAxis tick={{fill:axisTickColor}}/>
-                          <Tooltip content={<FinancialTooltip unit="مرتبه" format={formatChartNumber}/>}/>
+                          <Tooltip filterNull={false} content={<FinancialTooltip unit="مرتبه" format={formatChartNumber}/>}/>
                           <Line dataKey="pe" name="P/E پایان دوره" stroke="var(--brand-primary)" strokeWidth={3}/>
                         </LineChart>
                       ) : activeTab === 'pb_ratio' ? (
@@ -1144,7 +850,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="year" tick={{ fill: axisTickColor }} />
                           <YAxis tickFormatter={compactNumber} tick={{ fill: axisTickColor }} />
-                          <Tooltip content={<FinancialTooltip unit=" مرتبه" format={formatChartNumber} />} />
+                          <Tooltip filterNull={false} content={<FinancialTooltip unit=" مرتبه" format={formatChartNumber} />} />
                           <Line type="monotone" dataKey="value" name="نسبت P/B" stroke="#8b5cf6" strokeWidth={3} dot={{ r: 4 }} />
                         </LineChart>
                       ) : activeTab === 'op_margin' ? (
@@ -1152,7 +858,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="year" tick={{ fill: axisTickColor }} />
                           <YAxis tickFormatter={compactNumber} tick={{ fill: axisTickColor }} />
-                          <Tooltip content={<FinancialTooltip unit="٪" format={formatChartNumber} />} />
+                          <Tooltip filterNull={false} content={<FinancialTooltip unit="٪" format={formatChartNumber} />} />
                           <Line type="monotone" dataKey="value" name="حاشیه سود عملیاتی" stroke="var(--text-secondary)" strokeWidth={3} dot={{ r: 4 }} />
                         </LineChart>
                       ) : activeTab === 'roe' ? (
@@ -1160,7 +866,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="year" tick={{ fill: axisTickColor }} />
                           <YAxis tickFormatter={compactNumber} tick={{ fill: axisTickColor }} />
-                          <Tooltip content={<FinancialTooltip unit="٪" format={formatChartNumber} />} />
+                          <Tooltip filterNull={false} content={<FinancialTooltip unit="٪" format={formatChartNumber} />} />
                           <Line type="monotone" dataKey="value" name="بازده حقوق مالکانه (ROE)" stroke="var(--accent-warm)" strokeWidth={3} dot={{ r: 4 }} />
                         </LineChart>
                       ) : activeTab === 'efficiency' ? (
@@ -1168,7 +874,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="year" tick={{ fill: axisTickColor }} />
                           <YAxis tickFormatter={compactNumber} tick={{ fill: axisTickColor }} />
-                          <Tooltip content={<FinancialTooltip unit="٪" format={formatChartNumber} />} />
+                          <Tooltip filterNull={false} content={<FinancialTooltip unit="٪" format={formatChartNumber} />} />
                           <Line type="monotone" dataKey="value" name={efficiencyLabel} stroke="var(--accent-risk)" strokeWidth={3} dot={{ r: 4 }} />
                         </LineChart>
                       ) : (
@@ -1176,7 +882,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           <CartesianGrid strokeDasharray="2 5" vertical={false} stroke={gridStroke} />
                           <XAxis dataKey="year" tick={{ fill: axisTickColor }} />
                           <YAxis tickFormatter={compactNumber} tick={{ fill: axisTickColor }} />
-                          <Tooltip content={<FinancialTooltip unit="٪" format={formatChartNumber} />} />
+                          <Tooltip filterNull={false} content={<FinancialTooltip unit="٪" format={formatChartNumber} />} />
                           <Line type="monotone" dataKey="value" name="حاشیه سود خالص" stroke="var(--brand-primary)" strokeWidth={3} dot={{ r: 4 }} />
                         </LineChart>
                       )}
@@ -1189,7 +895,10 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
 
                 <section className={`rounded-2xl border p-6 ${cardStyle}`}>
                   <h2 className={`text-base font-bold mb-4 ${textHeading}`}>نسبت‌های مالی کلیدی</h2>
-                  <p className="text-xs mb-3">{view.scopeLabel ?? '—'}</p>
+                  <p className="mb-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                    {view.scopeLabel && <span>{view.scopeLabel}</span>}
+                    <span>دوره مبنا: {ratioBasis ?? "صورت مالی موجود نیست"}</span>
+                  </p>
                   <div className="grid grid-cols-2 gap-3">
                     {ratioCards.map(r => {
                       const badge = r.status === 'not_applicable' ? {label:'غیرمرتبط با صنعت',style:'opacity-70'} : r.status === 'missing_input' && ['QUICK_RATIO','CURRENT_RATIO','CASH_RATIO','DSO','ROA'].includes(r.code) ? {label:'داده ترازنامه ناقص',style:'text-amber-500'} : r.status ? formatRatioBadge(r.status, r.value, r.unit, r.missingInputs) : null;
@@ -1434,7 +1143,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                           <CartesianGrid strokeDasharray="2 5" stroke={gridStroke}/>
                           <XAxis dataKey="label" tick={<FinancialPeriodTick fill={axisTickColor}/>} height={52}/>
                           <YAxis tickFormatter={formatChartNumber} tick={{fill:axisTickColor}} width={55}/>
-                          <Tooltip content={<FinancialTooltip unit="مرتبه" format={formatChartNumber}/>}/>
+                          <Tooltip filterNull={false} content={<FinancialTooltip unit="مرتبه" format={formatChartNumber}/>}/>
                           <Line dataKey={key} name={title} stroke={color} strokeWidth={2} dot={{r:3}}/>
                         </LineChart>
                       </ResponsiveContainer></div>:<p className="text-sm my-8">قیمت پایانی یا دادهٔ مالی لازم برای محاسبهٔ این نسبت موجود نیست.</p>}

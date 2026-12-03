@@ -46,7 +46,7 @@ export function CompanyHeader({ ticker, name, industry, imageUrl, latestPeriod }
 }
 
 const chartSeriesColors: Record<string, string> = {
-  '6366f1': '--brand-secondary',
+  '6366f1': '#6366F1',
   '10b981': '--brand-primary',
   'f59e0b': '--accent-warm',
   'ef4444': '--accent-risk',
@@ -56,11 +56,13 @@ const chartSeriesColors: Record<string, string> = {
   '047857': '--brand-primary',
 };
 
+const seriesPaint = (color: string) => color.startsWith("--") ? "var(" + color + ")" : color;
+
 export function chartSwatch(color?: string) {
   if (color === 'url(#amberBarGrad)') return '#FFB95F';
   if (color === 'url(#mintAreaGrad)') return '#3CDDC7';
   const id = color?.match(/^url(#series-([a-f0-9]+))$/)?.[1];
-  if (id && chartSeriesColors[id]) return 'var(' + chartSeriesColors[id] + ')';
+  if (id && chartSeriesColors[id]) return seriesPaint(chartSeriesColors[id]);
   return color || 'var(--brand-primary)';
 }
 
@@ -78,6 +80,6 @@ export function ChartGradients() {
   </linearGradient>
     {Object.entries(chartSeriesColors).map(([color, token]) =>
     <linearGradient key={color} id={'series-' + color} x2="0" y2="1">
-      <stop stopColor={'var(' + token + ')'}/><stop offset="1" stopColor={'var(' + token + ')'} stopOpacity=".55"/>
+      <stop stopColor={seriesPaint(token)}/><stop offset="1" stopColor={seriesPaint(token)} stopOpacity=".55"/>
     </linearGradient>)}</defs>;
 }

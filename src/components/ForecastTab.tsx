@@ -380,7 +380,7 @@ export function ForecastTab({
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
                   <XAxis dataKey="month" interval={0} height={44} tickMargin={10} tick={{ fill: axisTickColor, fontSize: 12 }} />
                   <YAxis width={72} tickMargin={8} tick={{ fill: axisTickColor, fontSize: 12 }} />
-                  <Tooltip content={({ active, payload, label }) => {
+                  <Tooltip filterNull={false} content={({ active, payload, label }) => {
                     const row = payload?.[0];
                     const status = row?.payload?.status;
                     const series = monthlyChartSeries(status);
