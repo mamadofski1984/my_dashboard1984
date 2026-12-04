@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useLayoutEffect, useEffect, useRef, useState } from 'react';
+import { useTerminalTheme } from './components/OlynxBrand';
 import HomePage from './components/HomePage';
 import HomePageV2 from './components/HomePageV2';
 import { OlynxEntrance, OlynxExplore } from './components/OlynxIntro';
@@ -13,6 +14,10 @@ export default function App() {
   const view = showDashboard ? 'dashboard' : hash === '#/creative' ? 'creative'
     : hash === '#/explore' ? 'explore'
     : hash === '#/classic' || hash.startsWith('#section-') ? 'classic' : 'entrance';
+  const { theme } = useTerminalTheme();
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = showDashboard ? theme : 'obsidian-emerald';
+  }, [showDashboard, theme]);
   const [diving, setDiving] = useState(false);
   const previousView = useRef(view);
   useEffect(() => {

@@ -17,10 +17,10 @@ try { current = normalize(localStorage.getItem(key)); } catch { /* Private stora
 const listeners = new Set<() => void>();
 function apply(value: Theme) {
   current = value;
-  document.documentElement.dataset.theme = value;
+
   listeners.forEach(notify => notify());
 }
-apply(current);
+
 window.addEventListener('storage', event => {
   if (event.key === key || event.key === null) apply(normalize(event.newValue));
 });
