@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import './OlynxIntro.css';
 
 const assets = import.meta.env.BASE_URL + 'images/entrance/';
-const core = assets + '00-center-olynx-glass-logo.png';
+const core = assets + '00-center-olynx-glass-logo.webp';
 export const SITE_SLOGAN = 'دیدِ عمیق، تصمیمِ دقیق';
 const sections = [
   ['01-company-intro','معرفی شرکت و اطلاعات پایه','overview',78,25],
@@ -29,6 +29,19 @@ export function OlynxEntrance({ onDive }: { onDive: () => void }) {
   const [moving,setMoving] = useState(false);
   const frame = useRef<HTMLElement>(null);
   const navigate = useNavigation();
+  useEffect(() => {
+    function warmHubImages() {
+      for (const [id] of sections) {
+        const image = new Image();
+        image.fetchPriority = 'low';
+        image.src = assets + id + '.webp';
+      }
+    }
+    if (document.readyState === 'complete') warmHubImages();
+    else window.addEventListener('load', warmHubImages, { once: true });
+    return () => window.removeEventListener('load', warmHubImages);
+  }, []);
+
   function enter() {
     if (!frame.current || moving) return;
     const {clientWidth:w,clientHeight:h} = frame.current;
@@ -95,7 +108,7 @@ export function OlynxExplore() {
         aria-label={title} className={'sat '+(leaving===i?'chosen':'')} style={{'--sx':x+'%','--sy':y+'%','--i':i,'--fan-x':(50-x)+'cqw','--fan-y':(50-y)+'cqh'} as CSSProperties}
         onMouseEnter={()=>setActive(i)} onMouseLeave={()=>setActive(-1)} onFocus={()=>setActive(i)} onBlur={()=>setActive(-1)}
         onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();if(leaving>=0)return;setLeaving(i);navigate('/symbols/INS_AKHABER?tab='+tab,480);}}>
-        <span className="bob"><img src={assets+id+'.png'} alt=""/></span><span className={'pill '+(y<50?'above':'')}>{title}</span>
+        <span className="bob"><img src={assets + id + '.webp'} alt=""/></span><span className={'pill '+(y<50?'above':'')}>{title}</span>
       </a>)}
     </nav></main>;
 }
