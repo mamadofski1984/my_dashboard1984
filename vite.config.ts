@@ -68,7 +68,7 @@ function releaseAssets(): Plugin {
 }
 
 export default defineConfig({
-  base: '/',
+  base: './',
   build: {
     copyPublicDir: false,
     rolldownOptions: {
