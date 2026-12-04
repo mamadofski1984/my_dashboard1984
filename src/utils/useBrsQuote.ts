@@ -21,14 +21,18 @@ function readSavedQuote(ticker: string) {
   }
 }
 
-type QuoteStatus = 'loading' | 'ready' | 'quota' | 'missing_key' | 'invalid_key' | 'unavailable';
+type QuoteStatus = 'saved' | 'loading' | 'ready' | 'quota' | 'missing_key' | 'invalid_key' | 'unavailable';
 
 export function useBrsQuote(ticker: string, enabled: boolean, refreshVersion: number) {
   const [result, setResult] = useState<{ ticker: string; quote?: BrsQuote; status: QuoteStatus }>();
   useEffect(() => {
-    if (!enabled || !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) return;
-    const controller = new AbortController();
+    if (!enabled) return;
     const saved = readSavedQuote(ticker);
+    if (!['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+      setResult({ ticker, status: 'saved', quote: saved });
+      return;
+    }
+    const controller = new AbortController();
     const url = new URL(import.meta.env.BASE_URL + 'api/brsapi/quote', document.baseURI);
     url.searchParams.set('symbol', ticker);
     function update(status: QuoteStatus, quote?: BrsQuote) {

@@ -279,6 +279,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
   const quoteNotice = {
     loading: 'در حال دریافت دادهٔ تابلو…',
     ready: '',
+    saved: '',
     quota: 'سهمیهٔ BrsApi تمام شده است.',
     missing_key: 'کلید BrsApi در تنظیمات محلی موجود نیست.',
     invalid_key: 'BrsApi کلید را نپذیرفت.',
