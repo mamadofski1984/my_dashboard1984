@@ -13,7 +13,7 @@ export function statementFact(row:FinancialStatement|undefined, ...codes:string[
   return null;
 }
 
-export function coreRatios(statement:FinancialStatement|undefined, opening:FinancialStatement|undefined, sector:SymbolDetailData['sectorTemplate']|undefined):SymbolRatio[] {
+export function coreRatios(statement:FinancialStatement|undefined, opening:FinancialStatement|undefined, sector:SymbolDetailData['sectorTemplate']|undefined):Array<SymbolRatio & {numerator:number|null; denominator:number|null; scale:number}> {
   const fact=(...codes:string[])=>statementFact(statement,...codes);
   const average=(code:string)=>{
     const start=fact("OPENING_"+code) ?? statementFact(opening,code), end=fact(code);
@@ -32,14 +32,14 @@ export function coreRatios(statement:FinancialStatement|undefined, opening:Finan
   return rows.map(([code,numerator,denominator,scale,unit])=>{
     const status=['banking','holding','exchange_service'].includes(sector??'')
       ? 'not_applicable' : numerator===null||denominator===null ? 'missing_input' : denominator<=0 ? 'invalid_denominator' : 'ok';
-    return {code,unit,status,value:status==='ok'&&numerator!==null&&denominator!==null?(numerator/denominator*scale).toFixed(2):null,
+    return {code,unit,status,numerator,denominator,scale,value:status==='ok'&&numerator!==null&&denominator!==null?(numerator/denominator*scale).toFixed(2):null,
       formulaVersion:'fundashboard-1',missingInputs:[],inputStatementIds:[statement?.revisionId,opening?.revisionId].filter((id):id is string=>!!id)};
   });
 }
 
 export function historicalValuation(row:FinancialStatement|undefined, prices:Close[], epsByRevision:Record<string,number>) {
   const end=jalaliKey(row?.periodEndJalali??'');
-  if(!end || !row)return {pe:null,pb:null,ps:null};
+  if(!end || !row)return {pe:null,pb:null,ps:null,close:null,perShare:{pe:null,pb:null,ps:null}};
   const start=periodStart(end,row.periodMonths);
   const price=prices.findLast(item=>item.dateJalali<=end && item.dateJalali>=start);
   const earnings=statementFact(row,'NET_PROFIT');
@@ -49,9 +49,10 @@ export function historicalValuation(row:FinancialStatement|undefined, prices:Clo
   const periodShares=capital!==null && capital>0 ? capital/1000 : null;
   const equity=statementFact(row,'TOTAL_EQUITY');
   const revenue=statementFact(row,'REVENUE');
-  const multiple=(perShare:number|null)=>price && perShare!==null && perShare>0 ? price.closeIrr/perShare : null;
-  return {pe:multiple(eps), pb:multiple(equity!==null && periodShares ? equity/periodShares : null),
-    ps:multiple(revenue!==null && periodShares ? revenue/periodShares : null)};
+  const multiple=(perShare:number|null)=>price && price.closeIrr>0 && perShare!==null && perShare>0 ? price.closeIrr/perShare : null;
+  const perShare = {pe:eps, pb:equity!==null && periodShares ? equity/periodShares : null,
+    ps:row.periodMonths===12 && revenue!==null && periodShares ? revenue/periodShares : null};
+  return {pe:multiple(perShare.pe), pb:multiple(perShare.pb), ps:multiple(perShare.ps), close:price??null, perShare};
 }
 
 export const historicalPe = (...args: Parameters<typeof historicalValuation>) => historicalValuation(...args).pe;

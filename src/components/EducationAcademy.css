@@ -22,3 +22,20 @@ background:radial-gradient(ellipse at 12% 90%,#196f58,transparent 58%),linear-gr
 .edu-fraction{display:grid;text-align:center}.edu-fraction>span{padding:2px 10px}.edu-fraction>span:first-child{border-bottom:2px solid var(--edu-accent)}
 .edu-chart{height:310px;margin-block:14px}.edu-muted{color:var(--edu-muted);font-size:.9rem}
 @media(max-width:550px){.edu-chart{height:235px}.edu-hero svg{width:120%;inset-inline-start:-12%}.edu-anchor{scroll-margin-top:12rem}}
+.edu-library { display:grid; grid-template-columns:minmax(13rem,1fr) minmax(0,3fr); gap:1.5rem; align-items:start }
+.edu-syllabus { display:grid; gap:.3rem; border-inline-start:2px solid var(--edu-border); padding-inline-start:.7rem }
+.edu-syllabus button { text-align:start; padding:.55rem .75rem; border-radius:.5rem; color:var(--edu-muted) }
+.edu-syllabus button[aria-current="page"] { background:var(--edu-panel); color:var(--edu-accent); font-weight:750 }
+.edu-library article { margin-top:0 }
+.edu-practice { margin:1.25rem 0; padding-block:1rem; border-top:1px solid var(--edu-border) }
+.edu-practice h3,.edu-source { display:flex; align-items:center; gap:.5rem }
+.edu-practice svg { width:1.15em }
+.edu-practice a,.edu-source { color:var(--edu-accent); text-decoration:underline; text-underline-offset:.25em }
+@media(max-width:760px){.edu-library{grid-template-columns:1fr}.edu-syllabus{display:flex;overflow-x:auto}.edu-syllabus button{flex:none}}
+.edu-workshop {margin-block:1.25rem}
+.edu-workshop h3 {display:flex;align-items:center;gap:.5rem}
+.edu-workshop dl {display:grid;gap:.7rem;margin-block:.75rem}
+.edu-workshop dl>div {padding:.8rem 1rem;border:1px solid var(--edu-border);border-inline-start:3px solid var(--edu-accent);border-radius:.65rem}
+.edu-workshop dt {font-weight:750;color:var(--edu-accent)}
+.edu-workshop a,.edu-practice button {text-decoration:underline;text-underline-offset:.25em}
+.edu-live strong,.edu-live bdi {display:inline-block;font-variant-numeric:tabular-nums;padding:.3rem .65rem;background:var(--bg-canvas);border-radius:.4rem}

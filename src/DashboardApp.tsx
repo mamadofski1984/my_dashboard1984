@@ -189,9 +189,10 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
   const efficiencyLabel = detail?.sectorTemplate === 'banking'
     ? 'نسبت هزینه عملیاتی بانک به درآمد عملیاتی' : 'نسبت بهای تمام‌شده به درآمد';
   const snapshot = instrument.snapshot;
+  const marketPe = parseDecimalSafe(snapshot?.peTtm);
   const liveData = useMemo(() => ({
     pc: parseDecimalSafe(snapshot?.closePrice), mv: parseDecimalSafe(snapshot?.marketCapIrr),
-    pe: parseDecimalSafe(snapshot?.peTtm), pb: parseDecimalSafe(snapshot?.pb),
+    pe: marketPe !== null && marketPe > 0 ? marketPe : null, pb: parseDecimalSafe(snapshot?.pb),
     eps: null, z: null, pcp: null, pmin_1y: null, pmax_1y: null,
     m_board: instrument.venue ?? '—',
   }), [snapshot, instrument.venue]);
@@ -630,7 +631,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
         {/* TAB 1: OVERVIEW */}
         {mainPage === 'governance' && <ErrorBoundary sectionName="اطلاعات اشخاص حقیقی مهم شرکت"><BoardGovernance issuerId={instrument.issuerId} /></ErrorBoundary>}
         {mainPage === 'fixtures' && <div className={`p-6 ${cardStyle}`}><Suspense fallback={<p role="status">در حال بارگذاری پیش‌نمایش…</p>}><MarketFixtures key={release.manifest.releaseId} manifest={release.manifest} /></Suspense></div>}
-        {mainPage === 'education' && <EducationAcademy target={educationTarget} onSelect={goToRatio}
+        {mainPage === 'education' && <EducationAcademy activeDetail={detail} instrumentId={instrument.instrumentId} target={educationTarget} onSelect={goToRatio}
           manifest={release.manifest} instruments={instruments} rates={rates} prices={prices} eps={eps}/>}
         {mainPage === 'guide' && <main className="max-w-7xl mx-auto w-full p-5">
           <h2 className="font-bold text-xl mb-4">راهنمای سایت</h2>
@@ -919,7 +920,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                       return (
                       <button type="button" onClick={()=>goToRatio(r.code)} key={r.id} className={`lens-ratio-card min-w-0 rounded-xl border p-3 text-start sm:p-4 ${cardStyle}`}>
                         <span className={`mb-2 flex items-start justify-between gap-2 text-xs ${textMuted}`}>{r.title}<span aria-hidden="true" className="lens-dot mt-1 size-2 shrink-0 rounded-full" /></span>
-                        <span className="lens-figure block text-lg font-bold" dir="auto">{badge ? <span className={badge.style}>{badge.label}</span> : r.current == null ? '—' : String(r.current) + r.unit}</span>
+                        <span className="lens-figure block text-lg font-bold" dir="auto">{badge ? <span className={badge.style}>{badge.label}</span> : r.current == null ? (r.code==='PE' ? 'N/A' : '—') : String(r.current) + r.unit}</span>
                       </button>
                     ); })}
                   </div>

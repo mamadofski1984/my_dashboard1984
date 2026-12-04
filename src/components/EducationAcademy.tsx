@@ -1,3 +1,6 @@
+import { BookOpen, FileText, Lightbulb, Target } from 'lucide-react';
+import { sourceLessons, sourceForRatio } from '../data/sourceLessons';
+import { ActiveRatioCard } from './ActiveRatioCard';
 import { ChartSignature } from './ChartSignature';
 import { useEffect, useId, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -21,7 +24,7 @@ const cases = {
   ps: ['P/S', 'PS', 'INS_KHODRO', 'INS_NOURI'],
   'usd-adjustment': ['USD-Adjusted', 'USD', 'INS_FOOLAD', 'INS_NOURI'],
 } as const;
-export const articleSlug = (code: string) => Object.keys(cases).find(slug => cases[slug as keyof typeof cases][1] === code) ?? code;
+export const articleSlug = (code: string) => code==='BANK_COST_TO_INCOME' ? 'bank-sector' : Object.keys(cases).find(slug => cases[slug as keyof typeof cases][1] === code) ?? code;
 
 const categories = [...new Set(educationArticles.map(article => article.category))];
 const number = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2, useGrouping: false });
@@ -140,15 +143,41 @@ function ArticleChart({ article, manifest, instruments, rates, prices, eps }: Ca
   </section>;
 }
 
-export default function EducationAcademy({ target,onSelect,...caseProps }:CaseProps & {target:string;onSelect:(target:string)=>void}) {
+const pdfFiles = import.meta.glob<string>('../assets/academy/*.pdf', { eager:true, query:'?url', import:'default' });
+
+function lessonLabel(key: string) {
+  return lessons[key]?.[0] ?? sourceLessons.find(item=>item.slug===key)?.title
+    ?? educationArticles.find(item=>item.slug===articleSlug(key))?.title.split('؛')[0] ?? key;
+}
+
+export default function EducationAcademy({ target,onSelect,instrumentId,activeDetail,...caseProps }:CaseProps & {activeDetail:SymbolDetailData|null;instrumentId:string;target:string;onSelect:(target:string)=>void}) {
   const slug=articleSlug(target);
+  const source = sourceLessons.find(item=>item.slug===(slug==='bank-sector'?'ratio-families':slug)) ?? (!target ? sourceLessons[0] : undefined);
+  const related = sourceLessons.filter(item=>item.slug===sourceForRatio[target] || item.ratios.some(key=>articleSlug(key)===slug));
   const selected=educationArticles.find(article=>article.slug===slug);
   const legacy=target && !selected ? lessons[target] : undefined;
   const article=selected??educationArticles[0];
   const [category,setCategory]=useState<string>(article.category);
   useEffect(()=>{setCategory(article.category);},[article.category]);
   return <main dir="rtl" className="edu-academy fd-section-enter">
-    <h2>آموزش</h2>
+    <h2 className="flex items-center gap-2"><BookOpen aria-hidden="true"/> آموزش تحلیل بنیادی</h2>
+    <div className="edu-nav" aria-label="مسیر آموزش">
+      <button aria-pressed={!!source} onClick={()=>onSelect('fundamentals')}>از صورت مالی تا ارزش سهم</button>
+      <button aria-pressed={!source} onClick={()=>onSelect('current-ratio')}>درسنامه و مطالعهٔ موردی نسبت‌ها</button>
+    </div>
+    {source ? <div className="edu-library">
+      <nav className="edu-syllabus" aria-label="فهرست درس‌ها">{sourceLessons.map(item=><button key={item.slug} aria-current={source.slug===item.slug?'page':undefined} onClick={()=>onSelect(item.slug)}>{item.title}</button>)}</nav>
+      <article className="edu-card edu-anchor" id={'ratio-'+source.slug} tabIndex={-1}>
+        <h1>{source.title}</h1><p>{source.idea}</p>
+        <section className="edu-practice"><h3><Lightbulb aria-hidden="true"/> مثال فرضی</h3><p>{source.example}</p></section>
+        <section className="edu-workshop"><h3><Target aria-hidden="true"/> کارگاه نماد انتخابی</h3>
+          <dl>{[['اقدام در داشبورد',source.action],['پرسش تحلیلی',source.question],['راهنمای تفسیر',source.interpretation]].map(([label,text])=><div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl>
+        <a href={'#/symbols/'+instrumentId+'?tab='+(source.slug==='forward-pe'?'forecast':['valuation-methods','earnings-multiple'].includes(source.slug)?'valuation':source.slug==='eps-dps'?'overview':'fundamental')}>مشاهده در داشبورد نماد ←</a></section>
+        {source.slug==='ratio-families' && <section id="ratio-bank-sector" tabIndex={-1} className="edu-practice edu-anchor"><h3>بانک و هلدینگ را چگونه مقایسه کنیم؟</h3><p>در وبملت، ارائهٔ اقلام بر مبنای نقدشوندگی است؛ موجودی کالا و تفکیک جاری و غیرجاری مانند کارخانهٔ فولاد مبنای مناسبی برای نسبت آنی نیست. نسبت هزینه به درآمد بانک = قدر مطلق هزینهٔ عملیاتی ÷ درآمد عملیاتی × ۱۰۰. در تعریف یکسان، ضریب بالاتر یعنی بخش بیشتری از درآمد صرف ادارهٔ بانک می‌شود.</p><p>در شستا فروش کارخانه یا موجودی کالا معیار مرکزی شرکت مادر نیست. P/B و ارزش روز پرتفوی پس از کسر بدهی را بررسی کنید. در بانک نیز کیفیت دارایی و کفایت سرمایه را در کنار P/B بسنجید.</p><button onClick={()=>onSelect('pb')}>درس نسبت P/B ←</button></section>}
+        <h3>مطالعهٔ مرتبط</h3><nav className="edu-nav">{source.ratios.map(key=><button key={key} onClick={()=>onSelect(key)}>{lessonLabel(key)}</button>)}</nav>
+        {source.slug!=='fundamentals' && <a className="edu-source" href={pdfFiles['../assets/academy/'+source.file+'.pdf']} target="_blank" rel="noreferrer"><FileText size={17} aria-hidden="true"/> مطالعهٔ جزوهٔ «{source.file}» (PDF)</a>}
+      </article>
+    </div> : <>
     <nav className="edu-nav" aria-label="دسته‌بندی آموزش">{categories.map(item=><button type="button" key={item} aria-pressed={category===item}
       onClick={()=>{setCategory(item);const first=educationArticles.find(entry=>entry.category===item);if(first)onSelect(first.slug);}}>{item}</button>)}</nav>
     <nav className="edu-nav edu-articles" aria-label="درسنامه‌ها">{educationArticles.filter(item=>item.category===category).map(item=><button
@@ -156,6 +185,7 @@ export default function EducationAcademy({ target,onSelect,...caseProps }:CasePr
     {legacy ? <article key={target} id={'ratio-'+target} tabIndex={-1} className="edu-card edu-anchor fd-section-enter"><h3>{legacy[0]}</h3><p>{legacy[1]}</p></article>
       : <article key={article.slug} id={'ratio-'+article.slug} tabIndex={-1} className="edu-anchor fd-section-enter">
         <Hero article={article}/><h1>{article.title}</h1>
+        <ActiveRatioCard code={cases[article.slug][1]} detail={activeDetail} ticker={caseProps.instruments.find(item=>item.instrumentId===instrumentId)?.tickerFa ?? instrumentId} prices={caseProps.prices[instrumentId]??[]} rates={caseProps.rates} eps={caseProps.eps} />
         {article.sections.map(section=><section key={section.heading} className="edu-card">
           <h3>{section.heading}</h3>
           {section.heading==='فرمول:' ? <Formula formula={section.lines[0]}/> : section.list
@@ -164,5 +194,7 @@ export default function EducationAcademy({ target,onSelect,...caseProps }:CasePr
         </section>)}
         <ArticleChart article={article} {...caseProps}/>
       </article>}
+    {related.length>0 && <section className="edu-card"><h3>این نسبت در کدام درس کاربرد دارد؟</h3><nav className="edu-nav">{related.map(item=><button key={item.slug} onClick={()=>onSelect(item.slug)}>{item.title}</button>)}</nav></section>}
+    </>}
   </main>;
 }
