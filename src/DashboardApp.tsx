@@ -446,11 +446,11 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
       {mobileMenuOpen && <div className="fixed inset-0 bg-black/60 z-40 lg:hidden" onClick={() => setMobileMenuOpen(false)} />}
 
       {/* RIGHT SIDEBAR */}
-      <aside className={`fixed lg:sticky top-0 right-0 h-screen w-76 shrink-0 border-l z-50 flex flex-col justify-between transition-transform duration-200 ${bgSidebar} ${mobileMenuOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'}`}>
+      <aside className={`fixed lg:sticky top-0 right-0 h-dvh w-64 max-w-[calc(100vw-2rem)] shrink-0 border-l z-50 flex flex-col justify-between transition-transform duration-200 ${bgSidebar} ${mobileMenuOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'}`}>
         <div className="overflow-y-auto">
-          <div className={`h-20 px-5 flex items-center justify-between border-b ${borderSubtle}`}>
+          <div className={`min-h-16 px-4 py-3 flex items-center justify-between border-b ${borderSubtle}`}>
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-amber-500/15 border border-amber-500/30 rounded-xl flex items-center justify-center text-amber-500 shrink-0">
+              <div className="w-9 h-9 bg-amber-500/15 border border-amber-500/30 rounded-lg flex items-center justify-center text-amber-500 shrink-0">
                 <Building2 className="w-5 h-5" />
               </div>
               <div className="min-w-0">
@@ -462,7 +462,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                 </span>
               </div>
             </div>
-            <button onClick={() => setMobileMenuOpen(false)} className="lg:hidden p-1.5 rounded-lg text-slate-400"><X className="w-5 h-5" /></button>
+            <button type="button" aria-label="بستن منو" onClick={() => setMobileMenuOpen(false)} className="lg:hidden p-1.5 rounded-lg text-slate-400"><X className="w-5 h-5" /></button>
           </div>
 
           <div className={`p-4 border-b space-y-2.5 ${borderSubtle}`}>
@@ -475,6 +475,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
               <Search className={`w-3.5 h-3.5 absolute right-3 top-2.5 ${textMuted}`} />
               <input
                 type="text"
+                aria-label="جستجوی نماد یا شرکت"
                 value={symbolSearchQuery}
                 onChange={(e) => setSymbolSearchQuery(e.target.value)}
                 placeholder="جستجوی نماد یا شرکت (مثلاً فولاد)…"
@@ -483,6 +484,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
             </div>
 
             <select
+              aria-label="فیلتر صنعت"
               value={selectedIndustryFilter}
               onChange={(e) => setSelectedIndustryFilter(e.target.value)}
               className={`w-full px-2.5 py-1.5 rounded-xl border text-[11px] font-medium outline-none cursor-pointer ${subCardStyle}`}
@@ -494,23 +496,20 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
               ))}
             </select>
 
-            <div className="max-h-36 overflow-y-auto space-y-1.5 pr-0.5">
+            <div className="max-h-44 overflow-y-auto space-y-1.5 pr-0.5">
               {filteredSymbolsList.map((sym) => {
                 const isSelected = sym.key === selectedSymbol;
                 return (
                   <button
                     key={sym.key}
+                    aria-pressed={isSelected}
                     onClick={() => selectInstrument(sym.key)}
-                    className={`w-full text-right py-2 px-3 rounded-xl text-xs font-bold border transition cursor-pointer flex flex-col gap-0.5 ${
-                      isSelected
-                        ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
-                        : `${subCardStyle} ${textHeading} hover:border-amber-500/40`
-                    }`}
+                    className={`lens-symbol w-full text-right py-2 px-3 rounded-lg text-xs font-bold border transition-colors cursor-pointer flex flex-col gap-0.5 ${cardStyle}`}
                   >
                     <span className="truncate">
                       {sym.ticker} ({sym.fullName})
                     </span>
-                    <span className={`text-[10px] font-normal truncate ${isSelected ? 'text-amber-100' : textMuted}`}>
+                    <span className={`text-[10px] font-normal truncate ${isSelected ? 'lens-symbol-sector' : textMuted}`}>
                       {sym.tseIndustryGroup}
                     </span>
                   </button>
@@ -521,7 +520,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
             </div>
           </div>
 
-          <nav className="p-4 space-y-1.5">
+          <nav aria-label="بخش‌های داشبورد" className="lens-nav p-4 space-y-1.5">
             {[
               { id: 'overview', label: 'معرفی شرکت و اطلاعات پایه', icon: LayoutDashboard },
               { id: 'governance', label: 'اطلاعات اشخاص حقیقی مهم شرکت', icon: Briefcase },
@@ -539,12 +538,13 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
               return (
                 <button
                   key={navItem.id}
+                  aria-current={active ? "page" : undefined}
                   onClick={() => {
                     setMainPage(navItem.id as DashboardPage);
                     setMobileMenuOpen(false);
                   }}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs md:text-sm font-semibold transition-all cursor-pointer ${
-                    active ? 'bg-amber-500 text-white shadow-md shadow-amber-500/20' : `${textMuted} hover:bg-slate-800/40`
+                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    active ? "lens-active" : textMuted
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
@@ -582,10 +582,10 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
       {/* MAIN CONTENT */}
       <div className="flex-1 flex flex-col min-w-0">
         <header className={`border-b backdrop-blur sticky top-0 z-20 ${bgHeader}`}>
-          <BrandSignature/>
-          <div className="max-w-7xl mx-auto px-4 md:px-6 h-20 flex items-center justify-between gap-3">
+          <div className="max-w-7xl mx-auto px-4 md:px-6 min-h-16 py-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <button onClick={() => setMobileMenuOpen(true)} className={`lg:hidden p-2 rounded-xl border ${borderSubtle}`}><Menu className="w-5 h-5" /></button>
+              <button type="button" aria-label="باز کردن منو" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)} className={`lg:hidden p-2 rounded-xl border ${borderSubtle}`}><Menu className="w-5 h-5" /></button>
+              <span className="lens-brand-chip lens-inset hidden sm:inline-flex shrink-0 rounded-full border px-3 py-1"><BrandSignature/></span>
               <div className="min-w-0">
                 <h1 className={`text-base md:text-xl font-bold truncate ${textHeading}`}>
                   {activeConfig.ticker} ({activeConfig.fullName})
@@ -596,11 +596,11 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <a href="#/creative" className="rounded-xl border px-3 py-2 text-xs inline-flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <a href="#/creative" className="lens-inset rounded-lg border px-3 py-2 text-xs inline-flex items-center gap-2">
                 <LayoutDashboard className="w-4 h-4" /> صفحهٔ خانه
               </a>
-              <button onClick={refresh} className="rounded-xl border px-3 py-2 text-xs">
+              <button onClick={refresh} className="lens-active rounded-lg border px-3 py-2 text-xs">
                 <RefreshCw className="inline w-4 h-4" /> بررسی نسخه داده
               </button>
             </div>
@@ -625,7 +625,6 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
         {publishedDetail && <PriorityDataGaps detail={publishedDetail} corrections={corrections}
           onSave={saveCorrection} cardStyle={cardStyle} />}
 
-        {/* EXCEL PARSE PREVIEW BANNER */}
         {showUsdHistory && <UsdHistoryDialog rates={rates} onClose={()=>setShowUsdHistory(false)} />}
         <div key={mainPage} className={mainPage === 'education' ? undefined : 'fd-section-enter'}>
         {/* TAB 1: OVERVIEW */}
@@ -715,8 +714,31 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
         {mainPage === 'fundamental' && !indexOnly && (
           <ErrorBoundary sectionName="داده‌های بنیادی و مالی">
             <main className="max-w-7xl w-full mx-auto px-4 md:px-6 mt-6 space-y-6 pb-12">
-              <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-                <section className={`rounded-2xl border p-6 xl:col-span-2 ${cardStyle}`}>
+              <div className="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-12">
+                <div className="min-w-0 space-y-4 xl:col-span-8">
+                {view.latestInterim && <article className={`lens-report rounded-xl border p-4 sm:p-5 ${cardStyle}`}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-bold">آخرین گزارش میان‌دوره‌ای {toPersianDigits(String(view.latestInterim.fiscalYear))}</h3>
+                      <p className="lens-muted mt-1 text-xs">
+                        {toPersianDigits(String(view.latestInterim.periodMonths))} ماهه · {fiscalScope[view.latestInterim.consolidationScope]} · {auditLabel(view.latestInterim.isAudited)}
+                        {view.latestInterim.periodEndJalali && ` · ${toPersianDigits(view.latestInterim.periodEndJalali)}`}
+                      </p>
+                    </div>
+                    {view.latestInterim.sourceUrl && <a href={view.latestInterim.sourceUrl} target="_blank" rel="noreferrer" className="lens-report-link inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs">
+                      <span aria-hidden="true" className="lens-dot size-1.5 rounded-full" /> گزارش کدال
+                    </a>}
+                  </div>
+                  <dl className="lens-border mt-3 flex flex-wrap gap-x-6 gap-y-2 border-t pt-3 text-xs">
+                    {([["درآمد عملیاتی", view.latestInterim.revenue], ["سود خالص", view.latestInterim.netProfit]] as const).map(([label, value]) => (
+                      <div key={label} className="flex flex-wrap items-baseline gap-2">
+                        <dt className="lens-muted">{label}</dt>
+                        <dd><strong className="lens-figure text-lg" dir="ltr">{value == null ? "—" : formatChartNumber(value)}</strong> میلیارد تومان</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </article>}
+                <section className={`min-w-0 rounded-xl border p-4 sm:p-5 ${cardStyle}`}>
                   <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
                     <h2 className={`text-lg font-bold ${textHeading}`}>نمودارهای بنیادی ({activeConfig.ticker})</h2>
                     {view.statementScopes.length > 1 ? (
@@ -740,9 +762,9 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                         {' · '}{row.revisionId}{row.restatedFromRevisionId && ' ← ' + row.restatedFromRevisionId}
                       </p>)}
                     </details>}
-                    <div className="flex gap-1.5 overflow-x-auto pb-1">
+                    <div className="lens-chart-tabs flex w-full min-w-0 gap-1.5 overflow-x-auto pb-1">
                       {chartTabs.map((t) => (
-                        <button key={t.id} onClick={() => setActiveTab(t.id)} className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap ${activeTab === t.id ? 'bg-amber-500 text-white' : subCardStyle}`}>
+                        <button key={t.id} aria-pressed={activeTab === t.id} onClick={() => setActiveTab(t.id)} className={`border px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap ${activeTab === t.id ? 'lens-active' : subCardStyle}`}>
                           {t.label}
                         </button>
                       ))}
@@ -750,20 +772,10 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                   </div>
                   {['annual_income','monthly_income'].includes(activeTab) && <div className="flex flex-wrap gap-2 items-center mb-3" role="group" aria-label="واحد نمودار">
                     {(['IRR','USD'] as const).map(unit=><button type="button" key={unit} aria-pressed={currency===unit}
-                      onClick={()=>setCurrency(unit)} className={`border rounded px-3 py-1 ${currency===unit?'bg-emerald-600 text-white':''}`}>{unit==='IRR'?'ریال':'دلار'}</button>)}
+                      onClick={()=>setCurrency(unit)} className={`border rounded px-3 py-1 ${currency===unit?'lens-active':subCardStyle}`}>{unit==='IRR'?'ریال':'دلار'}</button>)}
                     <button type="button" onClick={()=>goToRatio('usd-adjustment')} className="border rounded px-3 py-1">آموزش دلاری‌سازی</button>
                     {currency==='USD'&&<span className="text-sm">{activeTab==='monthly_income'?'مبنای تبدیل، آخرین نرخ ثبت‌شده در ماه است.':'مبنای تبدیل، میانگین نرخ ابتدا و انتهای دوره است.'}</span>}
                   </div>}
-                  {view.latestInterim && <aside className={`p-4 mb-4 border rounded-xl ${subCardStyle}`}>
-                    <h3 className="font-bold text-sm">آخرین گزارش میاندوره‌ای ۱۴۰۵</h3>
-                    <p className="mt-1 text-xs">
-                      {toPersianDigits(String(view.latestInterim.periodMonths))} ماهه · {fiscalScope[view.latestInterim.consolidationScope]} · {' '}
-                      {auditLabel(view.latestInterim.isAudited)}
-                      {view.latestInterim.periodEndJalali && ` · ${toPersianDigits(view.latestInterim.periodEndJalali)}`}
-                    </p>
-                    <p className="mt-2 text-xs">درآمد عملیاتی {formatNum(view.latestInterim.revenue)} · سود خالص {formatNum(view.latestInterim.netProfit)} میلیارد تومان</p>
-                    {view.latestInterim.sourceUrl && <a href={view.latestInterim.sourceUrl} target="_blank" rel="noreferrer" className="text-xs underline">گزارش کدال</a>}
-                  </aside>}
                   {activeTab === 'monthly_income' && <h3 className="text-sm mb-2 font-bold">{isHolding
                     ? 'گزارش فعالیت ماهانه (صورت وضعیت پرتفوی — فاقد فروش عملیاتی)' : 'درآمد ماهانه'}</h3>}
                   {activeTab === 'monthly_income' && !hasPublishedMonthly && !isHolding &&
@@ -893,9 +905,10 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                     </div>
                   )}
                 </section>
+                </div>
 
-                <section className={`rounded-2xl border p-6 ${cardStyle}`}>
-                  <h2 className={`text-base font-bold mb-4 ${textHeading}`}>نسبت‌های مالی کلیدی</h2>
+                <section className="min-w-0 xl:col-span-4">
+                  <h2 className="lens-heading mb-2 text-base font-bold">نسبت‌های مالی کلیدی</h2>
                   <p className="mb-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">
                     {view.scopeLabel && <span>{view.scopeLabel}</span>}
                     <span>دوره مبنا: {ratioBasis ?? "صورت مالی موجود نیست"}</span>
@@ -904,9 +917,9 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                     {ratioCards.map(r => {
                       const badge = r.status === 'not_applicable' ? {label:'غیرمرتبط با صنعت',style:'opacity-70'} : r.status === 'missing_input' && ['QUICK_RATIO','CURRENT_RATIO','CASH_RATIO','DSO','ROA'].includes(r.code) ? {label:'داده ترازنامه ناقص',style:'text-amber-500'} : r.status ? formatRatioBadge(r.status, r.value, r.unit, r.missingInputs) : null;
                       return (
-                      <button type="button" onClick={()=>goToRatio(r.code)} key={r.id} className={`p-3 rounded-xl border text-center hover:border-emerald-500 ${subCardStyle}`}>
-                        <span className={`text-[11px] block mb-1 ${textMuted}`}>{r.title}</span>
-                        <span className="text-base font-bold" dir="ltr">{badge ? <span className={badge.style}>{badge.label}</span> : r.current == null ? '—' : String(r.current) + r.unit}</span>
+                      <button type="button" onClick={()=>goToRatio(r.code)} key={r.id} className={`lens-ratio-card min-w-0 rounded-xl border p-3 text-start sm:p-4 ${cardStyle}`}>
+                        <span className={`mb-2 flex items-start justify-between gap-2 text-xs ${textMuted}`}>{r.title}<span aria-hidden="true" className="lens-dot mt-1 size-2 shrink-0 rounded-full" /></span>
+                        <span className="lens-figure block text-lg font-bold" dir="auto">{badge ? <span className={badge.style}>{badge.label}</span> : r.current == null ? '—' : String(r.current) + r.unit}</span>
                       </button>
                     ); })}
                   </div>

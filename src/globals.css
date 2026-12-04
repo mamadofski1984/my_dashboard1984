@@ -345,3 +345,48 @@ html .welcome button{background:var(--brand-primary);color:var(--bg-canvas);bord
   background-color: #064E3B;
   color: #FFFFFF;
 }
+
+.lens-canvas .lens-active {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: var(--bg-canvas);
+}
+
+.lens-canvas .lens-active:hover {
+  filter: brightness(1.08);
+}
+
+.lens-canvas .lens-nav button:not([aria-current]):hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.lens-canvas .lens-symbol[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--brand-primary) 17%, var(--bg-elevated));
+  border-color: color-mix(in srgb, var(--brand-primary) 58%, var(--border-rim));
+}
+
+.lens-canvas :is(.lens-symbol-sector, .lens-figure, .lens-report-link) {
+  color: var(--brand-primary);
+}
+
+.lens-canvas .lens-dot {
+  background: var(--brand-primary);
+}
+
+.lens-canvas .lens-report-link {
+  background: color-mix(in srgb, var(--brand-primary) 14%, var(--bg-elevated));
+  border-color: color-mix(in srgb, var(--brand-primary) 35%, var(--border-rim));
+}
+
+.lens-canvas .lens-brand-chip .lens-signature {
+  font-size: .875rem;
+}
+
+.lens-canvas .lens-chart-tabs {
+  scrollbar-width: thin;
+}
+
+.lens-canvas .lens-ratio-card {
+  overflow-wrap: anywhere;
+}
