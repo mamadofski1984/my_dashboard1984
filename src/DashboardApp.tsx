@@ -3,6 +3,9 @@ import { BrandSignature, ThemePicker } from './components/OlynxBrand';
 import EducationAcademy, { articleSlug } from './components/EducationAcademy';
 import { AnalystSummary, FinancialTooltip, LocalNote, Materiality, UsdHistoryDialog, guide, lessons } from './components/DashboardAdditions';
 import { averageFx, monthEndFx, DEFAULT_USD_IRR, inMillionsUsd, jalaliKey, recentDisclosures, useSupplementalData } from './utils/supplementalMarketData';
+import { financialAssumptions, forecastRows, forecastSummary } from './utils/financialAssumptions';
+import { resolveSymbolKpis } from './utils/symbolKpis';
+import { useBrsQuote } from './utils/useBrsQuote';
 import { coreRatios, historicalPe, historicalValuation, statementFact } from './utils/dashboardRatios';
 import CompanyFinancialShowcase from './components/CompanyFinancialShowcase';
 import BoardGovernance from './components/BoardGovernance';
@@ -26,7 +29,7 @@ import {
 } from 'lucide-react';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { normalizeDigits } from './utils/persianFormat';
+import { formatPersianNumber, normalizeDigits } from './utils/persianFormat';
 
 const ForecastTab = lazy(() => import('./components/ForecastTab').then(module => ({ default: module.ForecastTab })));
 const MarketFixtures = lazy(() => import('./components/MarketFixtures').then(module => ({ default: module.MarketFixtures })));
@@ -188,14 +191,6 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
   const scopedCharts = annualScope === 'separate' ? publishedCharts : publishedCharts.filter(chart => chart.scope === annualScope);
   const efficiencyLabel = detail?.sectorTemplate === 'banking'
     ? 'نسبت هزینه عملیاتی بانک به درآمد عملیاتی' : 'نسبت بهای تمام‌شده به درآمد';
-  const snapshot = instrument.snapshot;
-  const marketPe = parseDecimalSafe(snapshot?.peTtm);
-  const liveData = useMemo(() => ({
-    pc: parseDecimalSafe(snapshot?.closePrice), mv: parseDecimalSafe(snapshot?.marketCapIrr),
-    pe: marketPe !== null && marketPe > 0 ? marketPe : null, pb: parseDecimalSafe(snapshot?.pb),
-    eps: null, z: null, pcp: null, pmin_1y: null, pmax_1y: null,
-    m_board: instrument.venue ?? '—',
-  }), [snapshot, instrument.venue]);
   const INTERPRETIVE_NOTES_KEY = instrument.issuerId + '_user_notes_v2';
   const FUNDAMENTAL_DYNAMIC_KEY = instrument.issuerId + '_user_overrides_v2';
   const [symbolSearchQuery, setSymbolSearchQuery] = useState('');
@@ -212,7 +207,9 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
   const ITEMS_PER_PAGE = 15;
 
   const [disclosureGroupFilter, setDisclosureGroupFilter] = useState<'all' | 'الف' | 'ب'>('all');
-  const [valInputs, setValInputs] = useState(activeConfig.defaultValInputs);
+  const [valuationOverrides, setValuationOverrides] = useState<Record<string, number>>({});
+  const [marginOverride, setMarginOverride] = useState<number | null>(null);
+  const [salesOverrides, setSalesOverrides] = useState<Record<number, number>>({});
 
   const [localFundStore, setLocalFundStore] = useState<any>(() => readUserStorage(FUNDAMENTAL_DYNAMIC_KEY));
   const fundStore = localFundStore ?? view.fundStore;
@@ -276,50 +273,85 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
     setNewNoteText('');
   };
 
-  const liveMetrics = useMemo(() => {
-    const marketCapToman = liveData.mv === null ? null : liveData.mv / 10 / 1e9;
-    const marketCapUSD = marketCapToman === null ? null : marketCapToman * 10_000 / fx1405;
-    return { marketCapToman, marketCapUSD, livePB: liveData.pb,
-      registeredCapitalTomanBillion: null, registeredCapitalHemmat: null };
-  }, [liveData, fx1405]);
+  const [quoteRefresh, setQuoteRefresh] = useState(0);
+  const quoteResult = useBrsQuote(instrument.tickerFa, detail !== null || indexOnly, quoteRefresh);
+  const quote = quoteResult?.quote;
+  const quoteNotice = {
+    loading: 'در حال دریافت دادهٔ تابلو…',
+    ready: '',
+    quota: 'سهمیهٔ BrsApi تمام شده است.',
+    missing_key: 'کلید BrsApi در تنظیمات محلی موجود نیست.',
+    invalid_key: 'BrsApi کلید را نپذیرفت.',
+    unavailable: 'دریافت دادهٔ تابلو از BrsApi ناموفق بود.',
+  }[quoteResult?.status ?? 'ready'];
+  const liveData = useMemo(() => resolveSymbolKpis(instrument, detail,
+    prices[instrument.instrumentId] ?? [], eps, fx1405, quote), [instrument, detail, prices, eps, fx1405, quote]);
+  const earningsBasis = liveData.annualEpsEnd ? 'سالانه ' + liveData.annualEpsEnd : 'TTM';
+
+  const assumptions = useMemo(() => financialAssumptions(detail), [detail]);
+  const monthlyRows = useMemo(() => forecastRows(fundStore.incomeData, assumptions.monthlyRevenueBase)
+    .map((row, idx) => ({ ...row, projectedSales: salesOverrides[idx] ?? row.baseSales })),
+    [fundStore.incomeData, assumptions.monthlyRevenueBase, salesOverrides]);
+  const estimatedNetMargin = marginOverride ?? assumptions.margin;
+  const forecast = useMemo(() => forecastSummary(monthlyRows, estimatedNetMargin, liveData.z, liveData.eps),
+    [monthlyRows, estimatedNetMargin, liveData.z, liveData.eps]);
+  const valInputs = useMemo<Record<string, number | null>>(() => {
+    const shareCount = valuationOverrides.sharesCountBillion ?? (liveData.z === null ? null : liveData.z / 1e9);
+    const forwardEps = valuationOverrides.forwardEps ?? forecast.forwardEps;
+    const bookValuePerShare = liveData.equityIrr !== null && shareCount !== null && shareCount > 0
+      ? liveData.equityIrr / (shareCount * 1e9) : null;
+    const nextDps = assumptions.dividend ?? (forwardEps === null ? null : Math.max(0, forwardEps) * assumptions.historicalPayout);
+    return {
+      ...activeConfig.defaultValInputs, sharesCountBillion: shareCount, forwardEps, bookValuePerShare, nextDps,
+      baseFCFF: assumptions.baseFCFF, baseFCFE: assumptions.baseFCFE, ...valuationOverrides,
+    };
+  }, [activeConfig.defaultValInputs, assumptions, forecast.forwardEps, liveData.equityIrr, liveData.z, valuationOverrides]);
+
+  function editValuation(key: string, raw: string) {
+    setValuationOverrides(previous => {
+      const next = { ...previous };
+      if (raw === '') delete next[key];
+      else if (Number.isFinite(Number(raw))) next[key] = Number(raw);
+      return next;
+    });
+  }
 
   const valuationResults = useMemo(() => {
-    const shares = Math.max(valInputs.sharesCountBillion, 0.1);
-    const wacc = Math.max(valInputs.wacc / 100, 0.05);
-    const ke = Math.max(valInputs.costOfEquity / 100, 0.05);
-    const g = Math.min(valInputs.terminalGrowth / 100, wacc - 0.02);
-    const g5 = valInputs.fcfGrowth5Y / 100;
+    const shares = valInputs.sharesCountBillion;
+    const wacc = Math.max((valInputs.wacc ?? 0) / 100, 0.05);
+    const ke = Math.max((valInputs.costOfEquity ?? 0) / 100, 0.05);
+    const growth = (valInputs.terminalGrowth ?? 0) / 100;
+    const g5 = (valInputs.fcfGrowth5Y ?? 0) / 100;
 
-    let pvFcff5Y = 0;
-    let lastFcff = valInputs.baseFCFF;
-    for (let t = 1; t <= 5; t++) {
-      lastFcff = lastFcff * (1 + g5);
-      pvFcff5Y += lastFcff / Math.pow(1 + wacc, t);
+    function discountedPrice(base: number | null, discountRate: number, netCash: number) {
+      if (base === null || base <= 0 || shares === null || shares <= 0 || g5 <= -1) return null;
+      const terminalGrowth = Math.min(growth, discountRate - 0.02);
+      let presentValue = 0;
+      let cashFlow = base;
+      for (let year = 1; year <= 5; year++) {
+        cashFlow *= 1 + g5;
+        presentValue += cashFlow / (1 + discountRate) ** year;
+      }
+      const terminal = cashFlow * (1 + terminalGrowth) / (discountRate - terminalGrowth);
+      return (presentValue + terminal / (1 + discountRate) ** 5 + netCash) * 10 / shares;
     }
-    const terminalFcff = (lastFcff * (1 + g)) / (wacc - g);
-    const enterpriseValue = pvFcff5Y + terminalFcff / Math.pow(1 + wacc, 5);
-    const priceFcff = ((enterpriseValue + valInputs.netCash) * 10) / shares;
 
-    let pvFcfe5Y = 0;
-    let lastFcfe = valInputs.baseFCFE;
-    for (let t = 1; t <= 5; t++) {
-      lastFcfe = lastFcfe * (1 + g5);
-      pvFcfe5Y += lastFcfe / Math.pow(1 + ke, t);
+    function validPrice(price: number | null) {
+      return price !== null && Number.isFinite(price) && price > 0 ? price : null;
     }
-    const gEq = Math.min(valInputs.terminalGrowth / 100, ke - 0.02);
-    const terminalFcfe = (lastFcfe * (1 + gEq)) / (ke - gEq);
-    const priceFcfe = ((pvFcfe5Y + terminalFcfe / Math.pow(1 + ke, 5)) * 10) / shares;
-
-    const gDiv = Math.min(valInputs.dividendGrowth / 100, ke - 0.02);
-    const priceDdm = valInputs.nextDps / Math.max(ke - gDiv, 0.02);
-
-    const priceRelPE = valInputs.forwardEps * valInputs.targetPE;
-    const priceRelPB = valInputs.bookValuePerShare * valInputs.targetPB;
-
-    const avgIntrinsicPrice = (priceFcff + priceFcfe + priceDdm + priceRelPE + priceRelPB) / 5;
+    const gDiv = Math.min((valInputs.dividendGrowth ?? 0) / 100, ke - 0.02);
+    const priceFcff = validPrice(discountedPrice(valInputs.baseFCFF, wacc, valInputs.netCash ?? 0));
+    const priceFcfe = validPrice(discountedPrice(valInputs.baseFCFE, ke, 0));
+    const priceDdm = validPrice((valInputs.nextDps ?? 0) / (ke - gDiv));
+    const priceRelPE = validPrice((valInputs.forwardEps ?? 0) > 0 && (valInputs.targetPE ?? 0) > 0
+      ? valInputs.forwardEps! * valInputs.targetPE! : null);
+    const priceRelPB = validPrice((valInputs.bookValuePerShare ?? 0) > 0 && (valInputs.targetPB ?? 0) > 0
+      ? valInputs.bookValuePerShare! * valInputs.targetPB! : null);
+    const models = [priceFcff, priceFcfe, priceDdm, priceRelPE, priceRelPB].filter((price): price is number => price !== null);
+    const avgIntrinsicPrice = models.length ? models.reduce((sum, price) => sum + price, 0) / models.length : null;
     const currentPrice = liveData.pc;
-    const upsidePercent = currentPrice !== null && currentPrice > 0 ? ((avgIntrinsicPrice - currentPrice) / currentPrice) * 100 : null;
-
+    const upsidePercent = avgIntrinsicPrice !== null && currentPrice !== null && currentPrice > 0
+      ? (avgIntrinsicPrice - currentPrice) / currentPrice * 100 : null;
     return { priceFcff, priceFcfe, priceDdm, priceRelPE, priceRelPB, avgIntrinsicPrice, upsidePercent };
   }, [valInputs, liveData.pc]);
 
@@ -377,7 +409,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
     ...view.fundStore.ratiosDef.filter(r=>r.code!=='COST_TO_REVENUE'||showCogs),
     ...coreRatios(latestStatement,openingStatement,detail?.sectorTemplate).map(r=>({...r,id:r.code,title:lessons[r.code][0],current:parseDecimalSafe(r.value)})),
     ...(['PE','PB'] as const).map(code=>({code,id:code,title:code==='PE'?'P/E':'P/B',current:code==='PE'?liveData.pe:liveData.pb,
-      status:null,value:null,unit:'TIMES',missingInputs:[]})),
+      status:null,value:null,unit:null,missingInputs:[]})),
   ];
   const report = [...interpretiveList].sort((a,b)=>jalaliKey(b.publishDate).localeCompare(jalaliKey(a.publishDate)))[0];
   const goToRatio=(code:string)=>{
@@ -559,17 +591,17 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
             <div className={`p-3.5 rounded-2xl border ${subCardStyle} space-y-2`}>
               <div className="flex items-center justify-between">
                 <span className={`text-xs ${textMuted}`}>قیمت پایانی:</span>
-                <span className={`text-sm font-bold ${textHeading}`} dir="ltr">{formatNum(liveData.pc)} ریال</span>
+                <span className={`text-sm font-bold ${textHeading}`} dir="ltr">{formatPersianNumber(liveData.pc)} ریال</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className={`text-xs ${textMuted}`}>سرمایه ثبت‌شده:</span>
                 <span className="text-xs font-bold text-purple-400">
-                  {formatNum(liveMetrics.registeredCapitalTomanBillion, 0)} م.ت ({formatNum(liveMetrics.registeredCapitalHemmat, 2)} همت)
+                  {formatPersianNumber(liveData.registeredCapitalTomanBillion)} میلیارد تومان ({formatPersianNumber(liveData.registeredCapitalHemmat)} همت)
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className={`text-xs ${textMuted}`}>P/E (TTM):</span>
-                <span className="text-xs font-bold text-amber-500" dir="ltr">{formatNum(liveData.pe, 2)}</span>
+                <span className={`text-xs ${textMuted}`}>P/E ({toPersianDigits(earningsBasis)}):</span>
+                <span className="text-xs font-bold text-amber-500" dir="ltr">{formatPersianNumber(liveData.pe)}</span>
               </div>
             </div>
           </div>
@@ -601,8 +633,8 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
               <a href="#/creative" className="lens-inset rounded-lg border px-3 py-2 text-xs inline-flex items-center gap-2">
                 <LayoutDashboard className="w-4 h-4" /> صفحهٔ خانه
               </a>
-              <button onClick={refresh} className="lens-active rounded-lg border px-3 py-2 text-xs">
-                <RefreshCw className="inline w-4 h-4" /> بررسی نسخه داده
+              <button onClick={() => { refresh(); setQuoteRefresh(value => value + 1); }} disabled={quoteResult?.status === "loading"} className="lens-active rounded-lg border px-3 py-2 text-xs">
+                <RefreshCw className="inline w-4 h-4" /> تازه‌سازی داده و قیمت تابلو
               </button>
             </div>
           </div>
@@ -649,30 +681,32 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                   <div className="absolute top-0 right-0 w-1 h-full bg-emerald-500"></div>
                   <span className={`text-xs ${textMuted}`}>قیمت پایانی سهم (ریال)</span>
                   <div className="flex items-baseline justify-between mt-2">
-                    <span className={`text-2xl font-bold ${textHeading}`} dir="ltr">{formatNum(liveData.pc)}</span>
-                    <span className="text-xs font-bold text-emerald-400" dir="ltr">{liveData.pcp ?? "—"}</span>
+                    <span className={`text-2xl font-bold ${textHeading}`} dir="ltr">{formatPersianNumber(liveData.pc)}</span>
+                    <span className="text-xs font-bold text-emerald-400" dir="ltr">{liveData.pcp === null ? null : formatPersianNumber(liveData.pcp) + "٪"}</span>
                   </div>
-                  <p className={`text-xs mt-2 ${textMuted}`}>بازه سال: {formatNum(liveData.pmin_1y)} - {formatNum(liveData.pmax_1y)}</p>
+                  <p className={`text-xs mt-2 ${textMuted}`}>بازه سال{liveData.rangeIsArchived ? " (آرشیو پایانی)" : ""}: {formatPersianNumber(liveData.pmin_1y)} - {formatPersianNumber(liveData.pmax_1y)}</p>
+                  {liveData.priceSource && <p className={`text-xs mt-1 ${textMuted}`}>{liveData.priceSource === "BrsApi" && quoteResult?.status !== "ready" ? "آخرین پاسخ BrsApi" : liveData.priceSource} {liveData.priceDateIsObservation && "دریافت "} {toPersianDigits(liveData.priceDate ?? "")}</p>}
+                  {quoteNotice && <p role="status" className={`text-xs mt-1 ${textMuted}`}>{quoteNotice}</p>}
                 </div>
 
                 <div className={`rounded-2xl p-5 border relative overflow-hidden ${cardStyle}`}>
                   <div className="absolute top-0 right-0 w-1 h-full bg-amber-500"></div>
                   <span className={`text-xs ${textMuted}`}>ارزش بازار (Market Cap)</span>
                   <div className="mt-2">
-                    <span className={`text-2xl font-bold ${textHeading}`}>{formatNum(liveMetrics.marketCapToman, 0)}</span>
+                    <span className={`text-2xl font-bold ${textHeading}`}>{formatPersianNumber(liveData.marketCapToman)}</span>
                     <span className={`text-xs mr-1.5 ${textMuted}`}>میلیارد تومان</span>
                   </div>
-                  <p className={`text-xs mt-2 ${textMuted}`}>معادل ${formatNum(liveMetrics.marketCapUSD, 1)} میلیون دلار</p>
+                  <p className={`text-xs mt-2 ${textMuted}`}>معادل ${formatPersianNumber(liveData.marketCapUSD)} میلیون دلار</p>
                 </div>
 
                 <div className={`rounded-2xl p-5 border relative overflow-hidden ${cardStyle}`}>
                   <div className="absolute top-0 right-0 w-1 h-full bg-blue-500"></div>
                   <span className={`text-xs ${textMuted}`}>نسبت‌های ارزش‌گذاری</span>
                   <div className="flex items-baseline justify-between mt-2">
-                    <div><span className={`text-xs ${textMuted}`}>P/E: </span><span className="text-xl font-bold">{formatNum(liveData.pe, 2)}</span></div>
-                    <div><span className={`text-xs ${textMuted}`}>P/B: </span><span className="text-xl font-bold text-blue-400">{formatNum(liveMetrics.livePB, 2)}</span></div>
+                    <div><span className={`text-xs ${textMuted}`}>P/E: </span><span className="text-xl font-bold">{formatPersianNumber(liveData.pe)}</span></div>
+                    <div><span className={`text-xs ${textMuted}`}>P/B: </span><span className="text-xl font-bold text-blue-400">{formatPersianNumber(liveData.pb)}</span></div>
                   </div>
-                  <p className={`text-xs mt-2 ${textMuted}`}>EPS: {formatNum(liveData.eps)} ریال</p>
+                  <p className={`text-xs mt-2 ${textMuted}`}>EPS ({toPersianDigits(earningsBasis)}): {formatPersianNumber(liveData.eps)} ریال</p>
                 </div>
 
                 <div className={`rounded-2xl p-5 border relative overflow-hidden ${cardStyle}`}>
@@ -683,15 +717,15 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                   </div>
                   <div className="mt-2 flex items-baseline gap-2 flex-wrap">
                     <div>
-                      <span className={`text-2xl font-bold ${textHeading}`}>{formatNum(liveMetrics.registeredCapitalTomanBillion, 0)}</span>
+                      <span className={`text-2xl font-bold ${textHeading}`}>{formatPersianNumber(liveData.registeredCapitalTomanBillion)}</span>
                       <span className={`text-xs mr-1 ${textMuted}`}>میلیارد تومان</span>
                     </div>
                     <span className="text-xs font-bold px-2 py-0.5 rounded bg-purple-500/15 text-purple-400">
-                      ({formatNum(liveMetrics.registeredCapitalHemmat, 2)} همت)
+                      ({formatPersianNumber(liveData.registeredCapitalHemmat)} همت)
                     </span>
                   </div>
                   <p className={`text-xs mt-2 ${textMuted}`}>
-                    تعداد سهام: {formatNum(liveData.z == null ? null : liveData.z / 1e9, 2)} میلیارد سهم (اسمی ۱۰۰ تومان)
+                    تعداد سهام: {formatPersianNumber(liveData.z == null ? null : liveData.z / 1e9)} میلیارد سهم (اسمی ۱۰۰ تومان)
                   </p>
                 </div>
               </section>
@@ -916,11 +950,11 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                   </p>
                   <div className="grid grid-cols-2 gap-3">
                     {ratioCards.map(r => {
-                      const badge = r.status === 'not_applicable' ? {label:'غیرمرتبط با صنعت',style:'opacity-70'} : r.status === 'missing_input' && ['QUICK_RATIO','CURRENT_RATIO','CASH_RATIO','DSO','ROA'].includes(r.code) ? {label:'داده ترازنامه ناقص',style:'text-amber-500'} : r.status ? formatRatioBadge(r.status, r.value, r.unit, r.missingInputs) : null;
+                      const badge = r.status === 'not_applicable' ? {label:'غیرمرتبط با صنعت',style:'opacity-70'} : r.status === 'missing_input' && ['QUICK_RATIO','CURRENT_RATIO','CASH_RATIO','DSO','ROA'].includes(r.code) ? {label:'داده ترازنامه ناقص',style:'text-amber-500'} : r.status && r.unit ? formatRatioBadge(r.status, r.value, r.unit, r.missingInputs) : null;
                       return (
                       <button type="button" onClick={()=>goToRatio(r.code)} key={r.id} className={`lens-ratio-card min-w-0 rounded-xl border p-3 text-start sm:p-4 ${cardStyle}`}>
                         <span className={`mb-2 flex items-start justify-between gap-2 text-xs ${textMuted}`}>{r.title}<span aria-hidden="true" className="lens-dot mt-1 size-2 shrink-0 rounded-full" /></span>
-                        <span className="lens-figure block text-lg font-bold" dir="auto">{badge ? <span className={badge.style}>{badge.label}</span> : r.current == null ? (r.code==='PE' ? 'N/A' : '—') : String(r.current) + r.unit}</span>
+                        <span className="lens-figure block text-lg font-bold" dir="auto">{badge ? <span className={badge.style}>{badge.label}</span> : r.current == null ? (r.code==='PE' ? 'N/A' : '—') : formatPersianNumber(r.current)}</span>
                       </button>
                     ); })}
                   </div>
@@ -1201,6 +1235,15 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
 
               <section className={`rounded-2xl border p-6 ${cardStyle}`}>
                 <h2 className={`text-base font-bold mb-4 ${textHeading}`}>پارامترهای مدل‌های ارزش‌گذاری {activeConfig.ticker} ({activeConfig.fullName})</h2>
+                <p className={`text-xs mb-2 ${textMuted}`}>مبنای FCFF: {assumptions.fcffBasis ?? 'داده کافی موجود نیست'}.
+                  {assumptions.omittedComponents && ' بعضی اقلام استهلاک یا سرمایه در گردش در آرشیو موجود نیستند.'}
+                  {assumptions.missingFinancingExpense && ' هزینه مالی دوره در آرشیو موجود نیست.'}
+                  {assumptions.missingBorrowing && ' خالص تغییر تسهیلات در آرشیو موجود نیست.'}
+                </p>
+                <p className={`text-xs mb-4 ${textMuted}`}>مبنای DPS: {assumptions.dividend === null
+                  ? 'EPS پیش‌بینی × نرخ تقسیم سود ' + formatNum(assumptions.historicalPayout * 100, 0) + '٪' : 'سود نقدی ثبت‌شده'}.
+                  <button type="button" className="mr-3 underline" onClick={() => setValuationOverrides({})}>بازنشانی مفروضات خودکار</button>
+                </p>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div className={`p-4 rounded-xl border space-y-3 ${subCardStyle}`}>
                     <h3 className="text-xs font-bold text-amber-500">۱. مفروضات DCF (FCFF / FCFE)</h3>
@@ -1215,7 +1258,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                     ].map((f) => (
                       <div key={f.key}>
                         <label className={`block text-[11px] mb-1 ${textMuted}`}>{f.label}</label>
-                        <input type="number" value={valInputs[f.key]} onChange={(e) => setValInputs((p: any) => ({ ...p, [f.key]: Number(e.target.value) }))} className={`w-full px-3 py-1.5 rounded-lg border text-xs font-bold ${cardStyle}`} dir="ltr" />
+                        <input type="number" aria-label={f.label} value={valInputs[f.key] ?? ""} onChange={(e) => editValuation(f.key, e.target.value)} className={`w-full px-3 py-1.5 rounded-lg border text-xs font-bold ${cardStyle}`} dir="ltr" />
                       </div>
                     ))}
                   </div>
@@ -1229,7 +1272,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                     ].map((f) => (
                       <div key={f.key}>
                         <label className={`block text-[11px] mb-1 ${textMuted}`}>{f.label}</label>
-                        <input type="number" step="0.1" value={valInputs[f.key]} onChange={(e) => setValInputs((p: any) => ({ ...p, [f.key]: Number(e.target.value) }))} className={`w-full px-3 py-1.5 rounded-lg border text-xs font-bold ${cardStyle}`} dir="ltr" />
+                        <input type="number" step="0.1" aria-label={f.label} value={valInputs[f.key] ?? ""} onChange={(e) => editValuation(f.key, e.target.value)} className={`w-full px-3 py-1.5 rounded-lg border text-xs font-bold ${cardStyle}`} dir="ltr" />
                       </div>
                     ))}
                   </div>
@@ -1244,7 +1287,7 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
                     ].map((f) => (
                       <div key={f.key}>
                         <label className={`block text-[11px] mb-1 ${textMuted}`}>{f.label}</label>
-                        <input type="number" step="0.1" value={valInputs[f.key]} onChange={(e) => setValInputs((p: any) => ({ ...p, [f.key]: Number(e.target.value) }))} className={`w-full px-3 py-1.5 rounded-lg border text-xs font-bold ${cardStyle}`} dir="ltr" />
+                        <input type="number" step="0.1" aria-label={f.label} value={valInputs[f.key] ?? ""} onChange={(e) => editValuation(f.key, e.target.value)} className={`w-full px-3 py-1.5 rounded-lg border text-xs font-bold ${cardStyle}`} dir="ltr" />
                       </div>
                     ))}
                   </div>
@@ -1260,8 +1303,14 @@ function Dashboard({ release, selectedSymbol, detail: publishedDetail, status, m
             <Suspense fallback={<p role="status">در حال بارگذاری پیش‌بینی…</p>}>
             <ForecastTab
               activeConfig={activeConfig}
-              liveData={liveData}
-              fundStore={fundStore}
+              summary={forecast}
+              monthlyRows={monthlyRows}
+              estimatedNetMargin={estimatedNetMargin}
+              setEstimatedNetMargin={setMarginOverride}
+              setSalesOverrides={setSalesOverrides}
+              marginBasis={assumptions.marginBasis}
+              earningsBasis={earningsBasis}
+              annualSalesFallback={monthlyRows.every(row => row.status !== 'actual') && assumptions.monthlyRevenueBase !== null}
               darkMode={darkMode}
               cardStyle={cardStyle}
               subCardStyle={subCardStyle}

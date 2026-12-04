@@ -1,4 +1,5 @@
 import type { FinancialStatement, MasterInstrument, SymbolDetailData, SymbolRatio } from '../types/marketContract';
+import { formatPersianNumber } from './persianFormat';
 import { createDynamicSymbolProfile, createEmptyFundamentalStore } from '../data/symbolsConfig';
 
 export function parseDecimalSafe(value: string | null | undefined): number | null {
@@ -35,7 +36,14 @@ const ratioTitles: Record<string, string> = {
 };
 
 export function formatRatioBadge(status: SymbolRatio['status'], value: string | null, unit: string, missingInputs: string[] = []) {
-  if (status === 'ok') return { label: value === null ? '—' : `${value}${unit === 'PCT' ? '٪' : unit === 'TIMES' ? ' مرتبه' : ' روز'}`, style: 'text-emerald-500' };
+  if (status === 'ok') {
+    const numericValue = parseDecimalSafe(value);
+    const suffix = unit === 'PCT' ? '٪' : unit === 'TIMES' ? ' مرتبه' : ' روز';
+    return {
+      label: numericValue === null ? '—' : formatPersianNumber(numericValue) + suffix,
+      style: 'text-emerald-500',
+    };
+  }
   if (status === 'not_applicable') return { label: 'نامرتبط با صنعت', style: 'opacity-70' };
   if (status === 'invalid_denominator') return { label: 'مخرج نامعتبر', style: 'text-rose-500' };
   return { label: missingInputs.length ? `ورودی موجود نیست (${missingInputs.join('، ')})` : 'ورودی موجود نیست', style: 'text-amber-500' };

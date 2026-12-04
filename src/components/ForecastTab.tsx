@@ -1,6 +1,7 @@
 import { ChartSignature } from './ChartSignature';
 import { FinancialTooltip } from './DashboardAdditions';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
+import type { forecastRows, forecastSummary } from '../utils/financialAssumptions';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell
 } from 'recharts';
@@ -14,11 +15,6 @@ function monthlyChartSeries(status: string | undefined) {
   return { name: 'داده موجود نیست', color: '#475569' as const };
 }
 
-const MONTHS_LIST = [
-  'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور',
-  'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'
-];
-
 const formatNum = (num: any, decimals = 0) => {
   if (num === null || num === undefined || isNaN(num)) return '-';
   return Number(num).toLocaleString('en-US', {
@@ -27,131 +23,52 @@ const formatNum = (num: any, decimals = 0) => {
   });
 };
 
+type ForecastProps = {
+  activeConfig: { key: string; ticker: string; fullName: string };
+  summary: ReturnType<typeof forecastSummary>;
+  monthlyRows: (ReturnType<typeof forecastRows>[number] & { projectedSales: number | null })[];
+  estimatedNetMargin: number | null;
+  setEstimatedNetMargin: Dispatch<SetStateAction<number | null>>;
+  setSalesOverrides: Dispatch<SetStateAction<Record<number, number>>>;
+  marginBasis: string | null;
+  earningsBasis: string;
+  annualSalesFallback: boolean;
+  darkMode: boolean;
+  cardStyle: string;
+  subCardStyle: string;
+  textHeading: string;
+  textMuted: string;
+  borderSubtle: string;
+};
+
 export function ForecastTab({
-  activeConfig,
-  liveData,
-  fundStore,
-  darkMode,
-  cardStyle,
-  subCardStyle,
-  textHeading,
-  textMuted,
-  borderSubtle
-}: any) {
-  const [priceGrowthRate, setPriceGrowthRate] = useState<number>(activeConfig.key === 'nan' ? 18 : 10);
-  const [volumeGrowthRate, setVolumeGrowthRate] = useState<number>(5);
-  const [estimatedNetMargin, setEstimatedNetMargin] = useState<number>(
-    fundStore.interimReport?.netMargin ?? 0
-  );
-
-  const [monthlyRows, setMonthlyRows] = useState<
-    { month: string; status: 'actual' | 'unreported' | 'forecast'; baseSales: number; projectedSales: number }[]
-  >([]);
-
-  useEffect(() => {
-    const defaultNetMargin = fundStore.interimReport?.netMargin ?? 0;
-    setEstimatedNetMargin(defaultNetMargin);
-    setPriceGrowthRate(activeConfig.key === 'nan' ? 18 : 10);
-
-    const sourceIncome = fundStore.incomeData || [];
-
-    // پیدا کردن آخرین ماه دارای گزارش واقعی و محاسبه میانگین فقط از ماه‌های واقعی
-    let lastActualIndex = -1;
-    let sumActual = 0;
-    let countActual = 0;
-
-    MONTHS_LIST.forEach((_, idx) => {
-      const val = sourceIncome[idx]?.year1405;
-      if (val !== null && val !== undefined && Number(val) > 0) {
-        lastActualIndex = idx;
-        sumActual += Number(val);
-        countActual += 1;
-      }
-    });
-
-    const avgActual = countActual > 0 ? sumActual / countActual : 0;
-
-    const initialRows = MONTHS_LIST.map((mName, idx) => {
-      const rawVal = sourceIncome[idx]?.year1405;
-      const hasActual = rawVal !== null && rawVal !== undefined && Number(rawVal) > 0;
-
-      if (hasActual) {
-        return {
-          month: mName,
-          status: 'actual' as const,
-          baseSales: Number(rawVal),
-          projectedSales: Number(rawVal)
-        };
-      }
-
-      // ماه‌های قبل از آخرین ماه گزارش‌شده که داده‌شان هنوز وارد نشده صفر می‌مانند
-      if (idx < lastActualIndex) {
-        return {
-          month: mName,
-          status: 'unreported' as const,
-          baseSales: 0,
-          projectedSales: 0
-        };
-      }
-
-      // فقط ماه‌های آینده (بعد از آخرین ماه محقق‌شده) بر اساس میانگین ماه‌های واقعی پیش‌بینی می‌شوند
-      const forecastBase = Number(avgActual.toFixed(1));
-      return {
-        month: mName,
-        status: 'forecast' as const,
-        baseSales: forecastBase,
-        projectedSales: forecastBase
-      };
-    });
-
-    setMonthlyRows(initialRows);
-  }, [activeConfig.key, fundStore]);
+  activeConfig, summary, monthlyRows, estimatedNetMargin, setEstimatedNetMargin, setSalesOverrides, marginBasis,
+  earningsBasis, annualSalesFallback, darkMode, cardStyle, subCardStyle, textHeading, textMuted, borderSubtle,
+}: ForecastProps) {
+  const [priceGrowthRate, setPriceGrowthRate] = useState(activeConfig.ticker === 'نان' ? 18 : 10);
+  const [volumeGrowthRate, setVolumeGrowthRate] = useState(5);
 
   const handleApplySmartGrowth = () => {
     const multiplier = (1 + priceGrowthRate / 100) * (1 + volumeGrowthRate / 100);
-    setMonthlyRows((prev) =>
-      prev.map((row) =>
-        row.status === 'forecast'
-          ? { ...row, projectedSales: Number((row.baseSales * multiplier).toFixed(1)) }
-          : row
-      )
-    );
+    setSalesOverrides(previous => {
+      const next = { ...previous };
+      monthlyRows.forEach((row, index) => {
+        if (row.status === 'forecast' && row.baseSales !== null) {
+          next[index] = Number((row.baseSales * multiplier).toFixed(1));
+        }
+      });
+      return next;
+    });
   };
 
-  const handleManualMonthChange = (idx: number, newVal: number) => {
-    setMonthlyRows((prev) =>
-      prev.map((row, i) => (i === idx ? { ...row, projectedSales: newVal } : row))
-    );
+  const handleManualMonthChange = (index: number, value: string) => {
+    setSalesOverrides(previous => {
+      const next = { ...previous };
+      if (value === '') delete next[index];
+      else if (Number.isFinite(Number(value))) next[index] = Number(value);
+      return next;
+    });
   };
-
-  const summary = useMemo(() => {
-    const realizedSales = monthlyRows
-      .filter((r) => r.status === 'actual' || r.status === 'unreported')
-      .reduce((sum, r) => sum + (Number(r.projectedSales) || 0), 0);
-
-    const remainingForecastSales = monthlyRows
-      .filter((r) => r.status === 'forecast')
-      .reduce((sum, r) => sum + (Number(r.projectedSales) || 0), 0);
-
-    const totalAnnualSales = realizedSales + remainingForecastSales;
-    const estimatedNetProfit = totalAnnualSales * (estimatedNetMargin / 100);
-
-    const totalShares = Number(liveData.z ?? 0);
-    const forwardEps = totalShares > 0 ? (estimatedNetProfit * 1e10) / totalShares : null;
-    const currentTtmEps = (liveData.eps ?? null);
-    const epsGrowthPercent =
-      currentTtmEps !== null && currentTtmEps > 0 && forwardEps !== null ? ((forwardEps - currentTtmEps) / currentTtmEps) * 100 : null;
-
-    return {
-      realizedSales,
-      remainingForecastSales,
-      totalAnnualSales,
-      estimatedNetProfit,
-      forwardEps,
-      currentTtmEps,
-      epsGrowthPercent
-    };
-  }, [monthlyRows, estimatedNetMargin, liveData.z, liveData.eps]);
 
   const gridStroke = darkMode ? '#1e293b' : '#e2e8f0';
   const axisTickColor = darkMode ? '#94a3b8' : '#64748b';
@@ -162,7 +79,7 @@ export function ForecastTab({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-center">
           <div className={`p-4 rounded-xl border ${subCardStyle}`}>
             <span className={`text-xs font-semibold block mb-1 ${textMuted}`}>
-              EPS فعلی (آخرین صورت مالی / TTM)
+              EPS فعلی ({earningsBasis})
             </span>
             <div className="flex items-baseline gap-2">
               <span className={`text-2xl md:text-3xl font-bold ${textHeading}`} dir="ltr">
@@ -170,7 +87,7 @@ export function ForecastTab({
               </span>
               <span className={`text-xs ${textMuted}`}>ریال</span>
             </div>
-            <span className={`text-[11px] mt-1 block ${textMuted}`}>محقق‌شده طبق گزارش رسمی</span>
+            <span className={`text-[11px] mt-1 block ${textMuted}`}>مبنای مقایسهٔ سود هر سهم</span>
           </div>
 
           <div className={`p-4 rounded-xl border border-emerald-500/40 ${darkMode ? 'bg-emerald-950/20' : 'bg-emerald-50/60'}`}>
@@ -190,8 +107,8 @@ export function ForecastTab({
               dir="ltr"
             >
               {summary.epsGrowthPercent === null ? 'داده کافی برای مقایسه EPS موجود نیست' : summary.epsGrowthPercent >= 0
-                ? `+${formatNum(summary.epsGrowthPercent, 1)}% رشد نسبت به TTM`
-                : `${formatNum(summary.epsGrowthPercent, 1)}% تغییر نسبت به TTM`}
+                ? `+${formatNum(summary.epsGrowthPercent, 1)}% رشد نسبت به EPS فعلی`
+                : `${formatNum(summary.epsGrowthPercent, 1)}% تغییر نسبت به EPS فعلی`}
             </span>
           </div>
 
@@ -221,7 +138,7 @@ export function ForecastTab({
               <span className={`text-xs ${textMuted}`}>میلیارد تومان</span>
             </div>
             <span className={`text-[11px] mt-1 block ${textMuted}`}>
-              با حاشیه سود خالص {estimatedNetMargin}٪
+              {estimatedNetMargin === null ? "حاشیه سود موجود نیست" : "با حاشیه سود خالص " + formatNum(estimatedNetMargin, 1) + "٪"}
             </span>
           </div>
         </div>
@@ -284,12 +201,14 @@ export function ForecastTab({
             </label>
             <input
               type="number"
-              step="0.5"
-              value={estimatedNetMargin}
-              onChange={(e) => setEstimatedNetMargin(Number(e.target.value))}
+              step="0.1"
+              aria-label="حاشیه سود خالص تخمینی کل سال"
+              value={estimatedNetMargin ?? ""}
+              onChange={(e) => setEstimatedNetMargin(e.target.value === "" ? null : e.target.valueAsNumber)}
               className={`w-full px-3 py-2 rounded-lg border text-sm font-bold text-emerald-400 focus:outline-none ${cardStyle}`}
               dir="ltr"
             />
+            {marginBasis && <p className={`text-xs mt-2 ${textMuted}`}>مبنای پیش‌فرض: {marginBasis}</p>}
           </div>
         </div>
       </section>
@@ -303,7 +222,7 @@ export function ForecastTab({
             </h3>
             <button
               onClick={() => {
-                setMonthlyRows((prev) => prev.map((r) => ({ ...r, projectedSales: r.baseSales })));
+                setSalesOverrides({});
               }}
               className={`flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg border cursor-pointer ${borderSubtle} ${textMuted}`}
             >
@@ -312,6 +231,7 @@ export function ForecastTab({
             </button>
           </div>
 
+          {annualSalesFallback && <p className={`text-xs mb-3 ${textMuted}`}>در نبود گزارش ماهانه، برآورد از میانگین ماهانهٔ درآمد مبنای صورت مالی استفاده می‌کند.</p>}
           <div className="overflow-x-auto max-h-[430px] overflow-y-auto">
             <table className="w-full text-xs text-right">
               <thead className={darkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}>
@@ -331,14 +251,9 @@ export function ForecastTab({
                           محقق‌شده
                         </span>
                       )}
-                      {row.status === 'unreported' && (
-                        <span className="px-2 py-0.5 rounded bg-slate-500/15 text-slate-400 text-[10px] font-bold">
-                          ثبت نشده
-                        </span>
-                      )}
                       {row.status === 'forecast' && (
                         <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 text-[10px] font-bold">
-                          پیش‌بینی آتی
+                          برآوردی
                         </span>
                       )}
                     </td>
@@ -346,8 +261,8 @@ export function ForecastTab({
                       <input
                         type="number"
                         step="0.1"
-                        value={row.projectedSales}
-                        onChange={(e) => handleManualMonthChange(idx, Number(e.target.value))}
+                        value={row.projectedSales ?? ""}
+                        onChange={(e) => handleManualMonthChange(idx, e.target.value)}
                         className={`w-28 px-2 py-1 rounded border text-center font-bold focus:outline-none focus:ring-1 focus:ring-amber-500 ${
                           row.status === 'actual'
                             ? `${subCardStyle} text-emerald-400`

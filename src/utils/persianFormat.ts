@@ -13,3 +13,9 @@ export const normalizeDigits = (str: string): string => {
   }
   return res;
 };
+
+const persianNumber = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 });
+
+export function formatPersianNumber(value: number | null | undefined): string {
+  return value != null && Number.isFinite(value) ? persianNumber.format(value) : '—';
+}
