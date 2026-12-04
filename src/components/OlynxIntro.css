@@ -1,4 +1,5 @@
-.entry,.orbit{font-family:Vazirmatn,sans-serif;background:#0a181e;color:#edfffa;position:relative;isolation:isolate;width:100%;min-height:100dvh;overflow:hidden}
+@font-face{font-family:OlynxVazir;src:url('/images/entrance/Vazirmatn.woff2') format('woff2');font-display:swap}
+.entry,.orbit{font-family:OlynxVazir,sans-serif;background:#0a181e;color:#edfffa;position:relative;isolation:isolate;width:100%;min-height:100dvh;overflow:hidden}
 .entry{height:100dvh;perspective:1400px;display:flex;align-items:center;padding:6vw}
 .flight,.desk{position:absolute;inset:0;transform-style:preserve-3d}
 .flight{pointer-events:none}.desk{background:url('/images/entrance/00-hero-tehran-desk.png') 18% center/cover;transform-origin:var(--x) var(--y)}
@@ -44,7 +45,7 @@
 }
 
 .welcome button {
-  font: 700 1.08rem/1.5 Vazirmatn, sans-serif;
+  font: 700 1.08rem/1.5 OlynxVazir, sans-serif;
   color: #062621;
   background: linear-gradient(145deg,#a5f3dd,#52d6bb);
   border: 1px solid #b6ffe8;
@@ -58,7 +59,7 @@
 .persian-wordmark {
   margin-block-start: .15rem;
   color: #a6e9da;
-  font: 600 clamp(1.3rem, 2.1vw, 1.95rem)/1.5 Vazirmatn, sans-serif;
+  font: 600 clamp(1.3rem, 2.1vw, 1.95rem)/1.5 OlynxVazir, sans-serif;
   text-align: start;
 }
 .orbit-handoff {

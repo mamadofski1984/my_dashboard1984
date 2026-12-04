@@ -61,13 +61,14 @@ function releaseAssets(): Plugin {
       }
       const hero = new URL('home/olynx-hero.png', publicRoot)
       if (existsSync(hero)) emit('home/olynx-hero.png', readFileSync(hero))
+      emit('CNAME', readFileSync(new URL('CNAME', publicRoot)))
       emit('favicon.svg', readFileSync(new URL('favicon.svg', publicRoot)))
     },
   }
 }
 
 export default defineConfig({
-  base: './',
+  base: '/',
   build: {
     copyPublicDir: false,
     rolldownOptions: {

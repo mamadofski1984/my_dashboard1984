@@ -32,6 +32,9 @@ jobs:
 
       - name: Build
         run: npm run build
+      - name: Verify custom domain
+        run: cmp public/CNAME dist/CNAME
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
